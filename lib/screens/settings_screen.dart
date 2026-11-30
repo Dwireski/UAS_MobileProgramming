@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../services/notification_service.dart';
 import '../state/app_state.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import 'about_screen.dart';
 import 'shopping_list_screen.dart';
 import 'timer_screen.dart';
+import 'welcome_screen.dart';
 
-/// Halaman pengaturan: tema, pengingat harian, uji notifikasi, dan pintasan.
+/// Halaman pengaturan bergaya "Warm Culinary Editorial":
+/// tema, pengingat harian, uji notifikasi, alarm presisi, dan pintasan fitur.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -90,6 +93,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final supported = _notifications.isSupported;
+    final c = context.culinary;
+    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
@@ -97,15 +102,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
         listenable: _state,
         builder: (context, _) {
           return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
-              const _SectionTitle('Tampilan'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+              Text(
+                'APLIKASI',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: c.terracotta,
+                  letterSpacing: 0.9,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text('Tampilan', style: theme.textTheme.headlineMedium),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: c.card,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: c.border),
+                ),
                 child: SegmentedButton<ThemeMode>(
                   segments: const [
                     ButtonSegment(value: ThemeMode.light, label: Text('Terang')),
                     ButtonSegment(value: ThemeMode.dark, label: Text('Gelap')),
-                    ButtonSegment(value: ThemeMode.system, label: Text('Sistem')),
+                    ButtonSegment(
+                        value: ThemeMode.system, label: Text('Sistem')),
                   ],
                   selected: {_state.themeMode},
                   onSelectionChanged: (selection) {
@@ -113,87 +135,181 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   },
                 ),
               ),
-              const SizedBox(height: 8),
-              const _SectionTitle('Notifikasi'),
-              SwitchListTile(
-                secondary: const Icon(Icons.notifications_active_outlined),
-                title: const Text('Pengingat masak harian'),
-                subtitle: Text(
-                  supported
-                      ? 'Pengingat dikirim setiap hari dan isinya mengikuti '
-                          'waktu makan.'
-                      : 'Notifikasi hanya didukung di Android dan iOS.',
+              const SizedBox(height: 22),
+              Text(
+                'KEBIASAAN MEMASAK',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: c.olive,
+                  letterSpacing: 0.9,
+                  fontWeight: FontWeight.w800,
                 ),
-                value: _state.reminderEnabled,
-                onChanged: supported ? _toggleReminder : null,
               ),
-              ListTile(
-                leading: const Icon(Icons.schedule),
-                title: const Text('Jam pengingat'),
-                subtitle: Text(
-                  formatTime(_state.reminderHour, _state.reminderMinute),
+              const SizedBox(height: 4),
+              Text('Notifikasi', style: theme.textTheme.headlineMedium),
+              const SizedBox(height: 10),
+              Material(
+                color: c.card,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: c.border),
                 ),
-                enabled: supported && _state.reminderEnabled,
-                onTap: _pickTime,
-              ),
-              ListTile(
-                leading: const Icon(Icons.notification_add_outlined),
-                title: const Text('Uji notifikasi'),
-                subtitle: const Text('Kirim notifikasi sekarang juga.'),
-                enabled: supported,
-                onTap: _sendTest,
-              ),
-              ListTile(
-                leading: const Icon(Icons.alarm),
-                title: const Text('Alarm presisi'),
-                subtitle: const Text(
-                  'Agar timer masak berbunyi tepat waktu (Android 12+).',
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      secondary: Icon(
+                        Icons.notifications_active_outlined,
+                        color: c.terracotta,
+                      ),
+                      title: const Text(
+                        'Pengingat masak harian',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        supported
+                            ? 'Pengingat dikirim setiap hari dan isinya mengikuti '
+                                'waktu makan.'
+                            : 'Notifikasi hanya didukung di Android dan iOS.',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      value: _state.reminderEnabled,
+                      onChanged: supported ? _toggleReminder : null,
+                    ),
+                    Divider(height: 1, color: c.border),
+                    ListTile(
+                      leading: Icon(Icons.schedule_rounded, color: c.olive),
+                      title: const Text(
+                        'Jam pengingat',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        formatTime(_state.reminderHour, _state.reminderMinute),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: c.terracotta,
+                        ),
+                      ),
+                      trailing: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.blushTint,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          formatTime(
+                              _state.reminderHour, _state.reminderMinute),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: c.terracotta,
+                          ),
+                        ),
+                      ),
+                      enabled: supported && _state.reminderEnabled,
+                      onTap: _pickTime,
+                    ),
+                    Divider(height: 1, color: c.border),
+                    ListTile(
+                      leading: Icon(
+                        Icons.notification_add_outlined,
+                        color: c.terracotta,
+                      ),
+                      title: const Text(
+                        'Uji notifikasi',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: const Text(
+                        'Kirim notifikasi sekarang juga.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      enabled: supported,
+                      onTap: _sendTest,
+                    ),
+                    Divider(height: 1, color: c.border),
+                    ListTile(
+                      leading: Icon(Icons.alarm_rounded, color: c.turmeric),
+                      title: const Text(
+                        'Alarm presisi',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: const Text(
+                        'Agar timer masak berbunyi tepat waktu (Android 12+).',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      enabled: supported,
+                      onTap: _notifications.requestExactAlarmPermission,
+                    ),
+                  ],
                 ),
-                enabled: supported,
-                onTap: _notifications.requestExactAlarmPermission,
               ),
-              const SizedBox(height: 8),
-              const _SectionTitle('Pintasan'),
-              ListTile(
-                leading: const Icon(Icons.timer_outlined),
-                title: const Text('Timer Masak'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _open(const TimerScreen()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.shopping_cart_outlined),
-                title: const Text('Daftar Belanja'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _open(const ShoppingListScreen()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: const Text('Tentang dan Perubahan Versi'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _open(const AboutScreen()),
+              const SizedBox(height: 22),
+              Text('Pintasan', style: theme.textTheme.headlineMedium),
+              const SizedBox(height: 10),
+              Material(
+                color: c.card,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: c.border),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: Icon(Icons.timer_outlined, color: c.terracotta),
+                      title: const Text(
+                        'Timer Masak',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _open(const TimerScreen()),
+                    ),
+                    Divider(height: 1, color: c.border),
+                    ListTile(
+                      leading: Icon(
+                        Icons.shopping_cart_outlined,
+                        color: c.olive,
+                      ),
+                      title: const Text(
+                        'Daftar Belanja',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _open(const ShoppingListScreen()),
+                    ),
+                    Divider(height: 1, color: c.border),
+                    ListTile(
+                      leading: Icon(
+                        Icons.waving_hand_outlined,
+                        color: c.turmeric,
+                      ),
+                      title: const Text(
+                        'Layar Selamat Datang',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _open(const WelcomeScreen(isPreview: true)),
+                    ),
+                    Divider(height: 1, color: c.border),
+                    ListTile(
+                      leading: Icon(Icons.info_outline_rounded, color: c.olive),
+                      title: const Text(
+                        'Tentang dan Perubahan Versi',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _open(const AboutScreen()),
+                    ),
+                  ],
+                ),
               ),
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-            ),
       ),
     );
   }

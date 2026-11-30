@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../models/shopping_item.dart';
 import '../state/app_state.dart';
+import '../theme/app_theme.dart';
 
 enum _ShoppingMenu { clearBought, clearAll }
 
-/// Halaman daftar belanja: bahan dari resep dan catatan manual, dengan
-/// ceklis, indikator kemajuan, geser untuk menghapus, dan pembersihan massal.
+/// Halaman daftar belanja bergaya "Warm Culinary Editorial":
+/// bahan dari resep dan catatan manual, ceklis, indikator kemajuan, geser
+/// untuk menghapus, serta pembersihan massal.
 class ShoppingListScreen extends StatefulWidget {
   const ShoppingListScreen({super.key});
 
@@ -62,6 +64,9 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.culinary;
+    final theme = Theme.of(context);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Daftar Belanja'),
@@ -87,8 +92,9 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
         builder: (context, _) {
           final items = _state.shoppingItems;
           final bought = items.where((item) => item.bought).length;
+          final progress = items.isEmpty ? 0.0 : bought / items.length;
+          final pct = (progress * 100).round();
 
-          // Kelompokkan item berdasarkan resep asalnya.
           final groups = <String, List<ShoppingItem>>{};
           for (final item in items) {
             groups
@@ -97,64 +103,180 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
           }
 
           return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: TextField(
-                  controller: _controller,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _addManual(),
-                  decoration: InputDecoration(
-                    hintText: 'Tambah kebutuhan dapur...',
-                    prefixIcon: const Icon(Icons.add_shopping_cart),
-                    suffixIcon: IconButton(
-                      tooltip: 'Tambah',
-                      icon: const Icon(Icons.add),
-                      onPressed: _addManual,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+                child: Container(
+                  padding: const EdgeInsets.only(left: 14, right: 6),
+                  decoration: BoxDecoration(
+                    color: c.surfaceLow,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: c.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.add_shopping_cart_rounded,
+                        color: c.terracotta,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: _controller,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => _addManual(),
+                          decoration: InputDecoration(
+                            hintText: 'Tambah kebutuhan dapur...',
+                            hintStyle: TextStyle(
+                              color: c.textMuted,
+                              fontSize: 14,
+                            ),
+                            border: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                      Material(
+                        color: c.terracotta,
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: 'Tambah',
+                          icon: const Icon(Icons.add_rounded,
+                              color: Colors.white),
+                          onPressed: _addManual,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               if (items.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '$bought dari ${items.length} item sudah dibeli',
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                      const SizedBox(height: 6),
-                      LinearProgressIndicator(value: bought / items.length),
-                    ],
+                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 12),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: c.card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: c.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '$bought dari ${items.length} item sudah dibeli',
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            Text(
+                              '$pct%',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: c.olive,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 7,
+                            backgroundColor: c.surfaceContainer,
+                            valueColor: AlwaysStoppedAnimation<Color>(c.olive),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               Expanded(
                 child: items.isEmpty
                     ? const _EmptyShopping()
                     : ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
                         children: [
                           for (final entry in groups.entries) ...[
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                              child: Text(
-                                entry.key,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall
-                                    ?.copyWith(
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
+                              padding: const EdgeInsets.fromLTRB(2, 12, 2, 8),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          entry.key == 'Tambahan Manual'
+                                              ? Icons.edit_note_rounded
+                                              : Icons.restaurant_rounded,
+                                          size: 17,
+                                          color: c.terracotta,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            entry.key,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.headlineSmall
+                                                ?.copyWith(fontSize: 17),
+                                          ),
+                                        ),
+                                      ],
                                     ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: c.blushTint,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '${entry.value.length} bahan',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: c.terracotta,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            for (final item in entry.value)
-                              _ShoppingTile(item: item, state: _state),
+                            Material(
+                              color: c.card,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(color: c.border),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                children: [
+                                  for (var i = 0;
+                                      i < entry.value.length;
+                                      i++) ...[
+                                    _ShoppingTile(
+                                      item: entry.value[i],
+                                      state: _state,
+                                    ),
+                                    if (i < entry.value.length - 1)
+                                      Divider(height: 1, color: c.border),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ],
                         ],
                       ),
@@ -175,7 +297,9 @@ class _ShoppingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.culinary;
     final scheme = Theme.of(context).colorScheme;
+
     return Dismissible(
       key: ValueKey(item.id),
       direction: DismissDirection.endToStart,
@@ -183,21 +307,35 @@ class _ShoppingTile extends StatelessWidget {
         color: scheme.error,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        child: Icon(Icons.delete_outline, color: scheme.onError),
+        child: Icon(Icons.delete_outline_rounded, color: scheme.onError),
       ),
       onDismissed: (_) => state.removeItem(item.id),
       child: CheckboxListTile(
         value: item.bought,
         onChanged: (_) => state.toggleBought(item.id),
         controlAffinity: ListTileControlAffinity.leading,
+        activeColor: c.olive,
+        checkboxShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+        ),
         title: Text(
           item.name,
           style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
             decoration: item.bought ? TextDecoration.lineThrough : null,
-            color: item.bought ? Theme.of(context).disabledColor : null,
+            color: item.bought ? c.textMuted : c.textPrimary,
           ),
         ),
-        subtitle: item.measure.isEmpty ? null : Text(item.measure),
+        subtitle: item.measure.isEmpty
+            ? null
+            : Text(
+                item.measure,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: item.bought ? c.textMuted : c.textSecondary,
+                ),
+              ),
       ),
     );
   }
@@ -208,23 +346,33 @@ class _EmptyShopping extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.culinary;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.shopping_cart_outlined,
-              size: 64,
-              color: Theme.of(context).colorScheme.outline,
+            Container(
+              width: 76,
+              height: 76,
+              decoration: BoxDecoration(
+                color: c.oliveTint,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.shopping_basket_outlined,
+                size: 36,
+                color: c.olive,
+              ),
             ),
-            const SizedBox(height: 12),
-            const Text(
+            const SizedBox(height: 14),
+            Text(
               'Daftar belanja masih kosong.\n'
               'Tambahkan bahan dari halaman detail resep\n'
               'atau ketik kebutuhan Anda di atas.',
               textAlign: TextAlign.center,
+              style: TextStyle(color: c.textSecondary, height: 1.5),
             ),
           ],
         ),

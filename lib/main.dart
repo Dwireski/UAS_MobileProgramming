@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'screens/main_shell.dart';
+import 'screens/welcome_screen.dart';
 import 'services/notification_service.dart';
 import 'state/app_state.dart';
 import 'state/cooking_timer_controller.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,22 +47,16 @@ class DapurDuniaApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: AppState.instance,
       builder: (context, _) {
+        final state = AppState.instance;
         return MaterialApp(
           title: 'Dapur Dunia',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepOrange),
-            useMaterial3: true,
-          ),
-          darkTheme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: Colors.deepOrange,
-              brightness: Brightness.dark,
-            ),
-            useMaterial3: true,
-          ),
-          themeMode: AppState.instance.themeMode,
-          home: const MainShell(),
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: state.themeMode,
+          home: state.onboardingSeen
+              ? const MainShell()
+              : const WelcomeScreen(),
         );
       },
     );
