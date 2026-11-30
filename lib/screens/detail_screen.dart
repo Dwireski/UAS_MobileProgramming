@@ -9,6 +9,7 @@ import '../widgets/error_view.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/meal_image.dart';
 import '../widgets/motion_widgets.dart';
+import '../widgets/recipe_video_card.dart';
 import 'shopping_list_screen.dart';
 import 'timer_screen.dart';
 
@@ -205,14 +206,6 @@ class _MealDetailViewState extends State<_MealDetailView> {
         _completedSteps.remove(index);
       }
     });
-  }
-
-  Future<void> _copyLink(BuildContext context, String url) async {
-    await Clipboard.setData(ClipboardData(text: url));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Tautan video disalin.')),
-    );
   }
 
   @override
@@ -516,41 +509,7 @@ class _MealDetailViewState extends State<_MealDetailView> {
                   ),
               if (youtube != null) ...[
                 const SizedBox(height: 12),
-                Material(
-                  color: c.surfaceLow,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: c.border),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    leading: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: c.blushTint,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.play_arrow_rounded,
-                        color: c.terracotta,
-                      ),
-                    ),
-                    title: const Text(
-                      'Video Tutorial',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: SelectableText(
-                      youtube,
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Salin tautan',
-                      icon: Icon(Icons.copy_rounded, color: c.terracotta),
-                      onPressed: () => _copyLink(context, youtube),
-                    ),
-                  ),
-                ),
+                RecipeVideoCard(youtubeUrl: youtube),
               ],
             ],
           ),
