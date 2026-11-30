@@ -92,3 +92,18 @@ Aplikasi memerlukan koneksi internet karena seluruh data diambil dari API.
 - Nama: Dwi Ahmad Reski
 - NIM: 240605110245
 - Program Studi Teknik Informatika
+
+## Pembaruan UAS (versi 2.0.0)
+
+Fitur baru di atas versi UTS:
+
+- Navigasi bawah 4 tab: Beranda, Jelajah, Favorit, Belanja.
+- Jelajah: telusuri resep per negara dan per bahan (data dinamis dari TheMealDB).
+- Favorit: tersimpan permanen (shared_preferences).
+- Daftar Belanja: tambah bahan dari resep atau manual, ceklis, geser untuk hapus.
+- Timer Masak: berjalan di latar belakang, dengan notifikasi saat selesai.
+- Pengaturan: tema terang/gelap, pengingat masak harian (notifikasi terjadwal), uji notifikasi.
+- Saran menu sesuai waktu makan di Beranda, dan halaman Tentang berisi riwayat perubahan.
+
+Setelah mengambil perubahan, jalankan `flutter pub get`, lalu `flutter analyze`, `flutter test`, dan `flutter run`.
+Notifikasi dikonfigurasi untuk Android (izin dan receiver di `AndroidManifest.xml`, desugaring di `build.gradle.kts`).

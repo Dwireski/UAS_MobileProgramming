@@ -50,6 +50,33 @@ class MealApiService {
     return _parseMeals(json);
   }
 
+  /// Daftar negara asal resep (Indonesian, Italian, dan seterusnya).
+  Future<List<String>> fetchAreas() async {
+    final json = await _getJson('list.php', {'a': 'list'});
+    return _parseNames(json, 'strArea');
+  }
+
+  /// Daftar nama bahan, dipakai sebagai saran pencarian.
+  Future<List<String>> fetchIngredientNames() async {
+    final json = await _getJson('list.php', {'i': 'list'});
+    return _parseNames(json, 'strIngredient');
+  }
+
+  /// Daftar resep dari satu negara (data ringkas).
+  Future<List<Meal>> fetchMealsByArea(String area) async {
+    final json = await _getJson('filter.php', {'a': area});
+    return _parseMeals(json);
+  }
+
+  /// Daftar resep yang memakai satu bahan utama (data ringkas).
+  Future<List<Meal>> fetchMealsByIngredient(String ingredient) async {
+    final json = await _getJson(
+      'filter.php',
+      {'i': ingredient.trim().replaceAll(' ', '_')},
+    );
+    return _parseMeals(json);
+  }
+
   /// Detail lengkap satu resep berdasarkan id.
   Future<Meal> fetchMealDetail(String id) async {
     final json = await _getJson('lookup.php', {'i': id});
@@ -71,6 +98,17 @@ class MealApiService {
   }
 
   void dispose() => _client.close();
+
+  /// Mengambil satu kolom teks dari daftar `meals`, mengabaikan nilai kosong.
+  List<String> _parseNames(Map<String, dynamic> json, String key) {
+    final list = json['meals'];
+    if (list is! List) return const [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map((item) => item[key]?.toString().trim() ?? '')
+        .where((name) => name.isNotEmpty)
+        .toList();
+  }
 
   /// API mengembalikan `{"meals": null}` (atau string) bila tidak ada hasil,
   /// sehingga nilai selain List diperlakukan sebagai daftar kosong.

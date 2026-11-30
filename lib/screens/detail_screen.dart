@@ -3,9 +3,12 @@ import 'package:flutter/services.dart';
 
 import '../models/meal.dart';
 import '../services/meal_api_service.dart';
+import '../state/app_state.dart';
 import '../widgets/error_view.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/meal_image.dart';
+import 'shopping_list_screen.dart';
+import 'timer_screen.dart';
 
 /// Halaman detail resep: gambar, bahan, langkah memasak, dan tautan video.
 ///
@@ -132,6 +135,8 @@ class _MealDetailView extends StatelessWidget {
                   for (final tag in meal.tags) Chip(label: Text(tag)),
                 ],
               ),
+              const SizedBox(height: 16),
+              _ActionRow(meal: meal),
               const SizedBox(height: 20),
               Text(
                 'Bahan-bahan (${meal.ingredients.length})',
@@ -190,6 +195,84 @@ class _MealDetailView extends StatelessWidget {
               ],
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Membuka halaman detail resep berdasarkan id.
+void openMealDetail(BuildContext context, MealApiService service, Meal meal) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DetailScreen(
+        title: meal.name,
+        loader: () => service.fetchMealDetail(meal.id),
+      ),
+    ),
+  );
+}
+
+/// Tombol aksi pada detail: favorit, tambah ke daftar belanja, dan timer.
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({required this.meal});
+
+  final Meal meal;
+
+  Future<void> _addToShopping(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final added = await AppState.instance.addIngredientsFromMeal(meal);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          added == 0
+              ? 'Semua bahan sudah ada di daftar belanja.'
+              : '$added bahan ditambahkan ke daftar belanja.',
+        ),
+        action: SnackBarAction(
+          label: 'Lihat',
+          onPressed: () => navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ShoppingListScreen(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppState.instance;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        ListenableBuilder(
+          listenable: state,
+          builder: (context, _) {
+            final fav = state.isFavorite(meal.id);
+            return FilledButton.tonalIcon(
+              onPressed: () => state.toggleFavorite(meal),
+              icon: Icon(fav ? Icons.favorite : Icons.favorite_border),
+              label: Text(fav ? 'Favorit' : 'Simpan'),
+            );
+          },
+        ),
+        FilledButton.tonalIcon(
+          onPressed: () => _addToShopping(context),
+          icon: const Icon(Icons.add_shopping_cart),
+          label: const Text('Belanja'),
+        ),
+        FilledButton.tonalIcon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => TimerScreen(label: meal.name),
+            ),
+          ),
+          icon: const Icon(Icons.timer_outlined),
+          label: const Text('Timer'),
         ),
       ],
     );

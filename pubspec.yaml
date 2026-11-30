@@ -1,7 +1,7 @@
 name: dapur_dunia
 description: Aplikasi katalog resep makanan dunia dengan data dari TheMealDB API.
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.0.0+2
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -10,6 +10,9 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.1.0
+  shared_preferences: ^2.2.0
+  flutter_local_notifications: ^19.0.0
+  timezone: ^0.10.0
 
 dev_dependencies:
   flutter_test:

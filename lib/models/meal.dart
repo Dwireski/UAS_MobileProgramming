@@ -35,6 +35,15 @@ class Meal {
     this.ingredients = const [],
   });
 
+  /// Mengonversi [Meal] ke JSON ringkas untuk disimpan sebagai favorit.
+  Map<String, dynamic> toJson() => {
+        'idMeal': id,
+        'strMeal': name,
+        'strMealThumb': thumbnail,
+        'strCategory': category,
+        'strArea': area,
+      };
+
   /// Mengonversi satu objek JSON dari API menjadi objek [Meal].
   factory Meal.fromJson(Map<String, dynamic> json) {
     return Meal(

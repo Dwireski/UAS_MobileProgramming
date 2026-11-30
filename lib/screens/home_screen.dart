@@ -5,8 +5,12 @@ import '../models/meal_category.dart';
 import '../services/meal_api_service.dart';
 import '../widgets/error_view.dart';
 import '../widgets/loading_view.dart';
+import '../utils/meal_time.dart';
 import '../widgets/meal_card.dart';
+import '../widgets/timer_banner.dart';
 import 'detail_screen.dart';
+import 'settings_screen.dart';
+import 'timer_screen.dart';
 
 /// Halaman utama: pencarian, filter kategori, dan grid daftar resep.
 class HomeScreen extends StatefulWidget {
@@ -121,6 +125,20 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Dapur Dunia'),
         actions: [
           IconButton(
+            tooltip: 'Timer masak',
+            icon: const Icon(Icons.timer_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const TimerScreen()),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Pengaturan',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+            ),
+          ),
+          IconButton(
             tooltip: 'Resep acak',
             icon: const Icon(Icons.casino_outlined),
             onPressed: _openRandom,
@@ -145,9 +163,31 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+          const TimerBanner(),
+          _buildSuggestionCard(),
           _buildCategoryBar(),
           Expanded(child: _buildMealList()),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSuggestionCard() {
+    final suggestion = MealTimeSuggestion.now();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          dense: true,
+          leading: Icon(suggestion.icon),
+          title: Text('${suggestion.greeting}! Waktunya ${suggestion.label}'),
+          subtitle: Text('Saran kategori: ${suggestion.category}'),
+          trailing: TextButton(
+            onPressed: () => _selectCategory(suggestion.category),
+            child: const Text('Lihat'),
+          ),
+        ),
       ),
     );
   }
