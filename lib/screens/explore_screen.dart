@@ -30,6 +30,40 @@ class _ExploreScreenState extends State<ExploreScreen> {
     'pasta',
   ];
 
+  // Hanya negara yang benar-benar memiliki daftar resep di TheMealDB API
+  // (list.php?a=list mengembalikan 195 negara, sebagian besar masih kosong).
+  static const Set<String> _areasWithRecipes = {
+    'Algerian',
+    'Australian',
+    'British',
+    'Canadian',
+    'Chinese',
+    'Croatian',
+    'Egyptian',
+    'Filipino',
+    'Greek',
+    'Irish',
+    'Italian',
+    'Jamaican',
+    'Japanese',
+    'Kenyan',
+    'Malaysian',
+    'Mexican',
+    'Moroccan',
+    'Polish',
+    'Portuguese',
+    'Russian',
+    'Saudi Arabian',
+    'Spanish',
+    'Syrian',
+    'Thai',
+    'Tunisian',
+    'Turkish',
+    'Ukrainian',
+    'Uruguayan',
+    'Vietnamese',
+  };
+
   final MealApiService _service = MealApiService();
 
   _ExploreMode _mode = _ExploreMode.area;
@@ -55,16 +89,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Future<List<String>> _loadAreas() async {
-    final areas = await _service.fetchAreas();
+    final rawAreas = await _service.fetchAreas();
+    final filtered = rawAreas.where(_areasWithRecipes.contains).toList()
+      ..sort();
+    final areas = filtered.isNotEmpty ? filtered : rawAreas;
     if (areas.isNotEmpty && _selectedArea == null) {
       const preferred = [
-        'Indonesian',
         'Malaysian',
         'Italian',
         'Japanese',
-        'Canadian',
+        'Thai',
+        'Vietnamese',
+        'Chinese',
         'British',
-        'American',
+        'Canadian',
       ];
       final first = preferred.firstWhere(
         areas.contains,
