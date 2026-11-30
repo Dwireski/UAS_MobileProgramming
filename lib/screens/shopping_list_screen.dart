@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/shopping_item.dart';
 import '../state/app_state.dart';
@@ -93,7 +94,6 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
           final items = _state.shoppingItems;
           final bought = items.where((item) => item.bought).length;
           final progress = items.isEmpty ? 0.0 : bought / items.length;
-          final pct = (progress * 100).round();
 
           final groups = <String, List<ShoppingItem>>{};
           for (final item in items) {
@@ -161,40 +161,49 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: c.border),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(end: progress),
+                      duration: const Duration(milliseconds: 320),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, animatedProgress, _) {
+                        final animPct = (animatedProgress * 100).round();
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '$bought dari ${items.length} item sudah dibeli',
-                              style: theme.textTheme.titleSmall,
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '$bought dari ${items.length} item sudah dibeli',
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                Text(
+                                  '$animPct%',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: c.olive,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              '$pct%',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: c.olive,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: animatedProgress,
+                                minHeight: 7,
+                                backgroundColor: c.surfaceContainer,
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(c.olive),
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 7,
-                            backgroundColor: c.surfaceContainer,
-                            valueColor: AlwaysStoppedAnimation<Color>(c.olive),
-                          ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -312,28 +321,36 @@ class _ShoppingTile extends StatelessWidget {
       onDismissed: (_) => state.removeItem(item.id),
       child: CheckboxListTile(
         value: item.bought,
-        onChanged: (_) => state.toggleBought(item.id),
+        onChanged: (_) {
+          HapticFeedback.selectionClick();
+          state.toggleBought(item.id);
+        },
         controlAffinity: ListTileControlAffinity.leading,
         activeColor: c.olive,
         checkboxShape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(6),
         ),
-        title: Text(
-          item.name,
+        title: AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 200),
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             decoration: item.bought ? TextDecoration.lineThrough : null,
             color: item.bought ? c.textMuted : c.textPrimary,
           ),
+          child: Text(item.name),
         ),
         subtitle: item.measure.isEmpty
             ? null
-            : Text(
-                item.measure,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: item.bought ? c.textMuted : c.textSecondary,
+            : AnimatedOpacity(
+                duration: const Duration(milliseconds: 200),
+                opacity: item.bought ? 0.65 : 1.0,
+                child: Text(
+                  item.measure,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: item.bought ? c.textMuted : c.textSecondary,
+                  ),
                 ),
               ),
       ),

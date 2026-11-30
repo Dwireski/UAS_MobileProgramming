@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/editorial_header.dart';
 import '../widgets/meal_image.dart';
+import '../widgets/motion_widgets.dart';
 import 'detail_screen.dart';
 import 'shopping_list_screen.dart';
 
@@ -154,11 +155,22 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
                     final meal = filtered[index];
-                    return _FavoriteCard(
-                      meal: meal,
-                      onTap: () => openMealDetail(context, _service, meal),
-                      onToggleFavorite: () => _state.toggleFavorite(meal),
-                      onAddShopping: () => _addMealToShopping(meal),
+                    final heroTag = 'favorites-${meal.id}';
+                    return StaggeredEntrance(
+                      key: ValueKey(heroTag),
+                      delay: Duration(milliseconds: 35 * (index % 8)),
+                      child: _FavoriteCard(
+                        meal: meal,
+                        heroTag: heroTag,
+                        onTap: () => openMealDetail(
+                          context,
+                          _service,
+                          meal,
+                          heroTag: heroTag,
+                        ),
+                        onToggleFavorite: () => _state.toggleFavorite(meal),
+                        onAddShopping: () => _addMealToShopping(meal),
+                      ),
                     );
                   },
                 ),
@@ -174,12 +186,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 class _FavoriteCard extends StatelessWidget {
   const _FavoriteCard({
     required this.meal,
+    required this.heroTag,
     required this.onTap,
     required this.onToggleFavorite,
     required this.onAddShopping,
   });
 
   final Meal meal;
+  final String heroTag;
   final VoidCallback onTap;
   final VoidCallback onToggleFavorite;
   final VoidCallback onAddShopping;
@@ -189,76 +203,70 @@ class _FavoriteCard extends StatelessWidget {
     final c = context.culinary;
     final theme = Theme.of(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.border),
-        boxShadow: [
-          BoxShadow(
-            color: c.shadowColor,
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  MealImage(url: meal.thumbnail),
-                  if (meal.area != null)
-                    Positioned(
-                      left: 8,
-                      bottom: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.card.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          meal.area!,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: c.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Material(
-                      color: c.card.withValues(alpha: 0.9),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: onToggleFavorite,
-                        child: const Padding(
-                          padding: EdgeInsets.all(6),
-                          child: Icon(
-                            Icons.favorite_rounded,
-                            size: 18,
-                            color: Color(0xFFBA1A1A),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+    return PressableScale(
+      child: Container(
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: c.border),
+          boxShadow: [
+            BoxShadow(
+              color: c.shadowColor,
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Hero(
+                      tag: heroTag,
+                      child: MealImage(url: meal.thumbnail),
+                    ),
+                    if (meal.area != null)
+                      Positioned(
+                        left: 8,
+                        bottom: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.card.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            meal.area!,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: c.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: AnimatedFavoriteButton(
+                        isFavorite: true,
+                        onTap: onToggleFavorite,
+                        padding: 6,
+                        elevation: 0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
               child: Column(
@@ -319,6 +327,7 @@ class _FavoriteCard extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

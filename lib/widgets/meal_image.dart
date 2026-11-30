@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Gambar jaringan dengan indikator saat memuat dan pengganti saat gagal,
-/// sehingga kegagalan memuat gambar tidak merusak tampilan.
+import 'motion_widgets.dart';
+
+/// Gambar jaringan dengan shimmer hangat saat memuat, transisi fade-in halus,
+/// dan pengganti saat gagal agar tata letak tetap rapi.
 class MealImage extends StatelessWidget {
   const MealImage({super.key, required this.url, this.fit = BoxFit.cover});
 
@@ -17,9 +19,20 @@ class MealImage extends StatelessWidget {
       url,
       fit: fit,
       width: double.infinity,
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) return child;
-        return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded) return child;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (frame == null) const ShimmerBox(),
+            AnimatedOpacity(
+              opacity: frame == null ? 0 : 1,
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOut,
+              child: child,
+            ),
+          ],
+        );
       },
       errorBuilder: (context, error, stackTrace) =>
           const _ImagePlaceholder(icon: Icons.broken_image_outlined),

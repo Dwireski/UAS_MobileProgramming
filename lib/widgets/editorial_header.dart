@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../screens/settings_screen.dart';
 import '../screens/timer_screen.dart';
 import '../theme/app_theme.dart';
+import 'motion_widgets.dart';
 
 /// Header editorial seragam untuk halaman utama (Beranda, Jelajah, Favorit, Belanja).
 class EditorialHeader extends StatelessWidget implements PreferredSizeWidget {
@@ -74,14 +75,14 @@ class EditorialHeader extends StatelessWidget implements PreferredSizeWidget {
           tooltip: 'Timer masak',
           icon: Icon(Icons.timer_outlined, color: c.textSecondary),
           onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const TimerScreen()),
+            EditorialPageRoute<void>(builder: (_) => const TimerScreen()),
           ),
         ),
         IconButton(
           tooltip: 'Pengaturan',
           icon: Icon(Icons.settings_outlined, color: c.textSecondary),
           onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+            EditorialPageRoute<void>(builder: (_) => const SettingsScreen()),
           ),
         ),
         if (onRandomTap != null)

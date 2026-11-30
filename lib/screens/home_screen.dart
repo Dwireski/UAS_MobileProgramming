@@ -11,6 +11,7 @@ import '../widgets/error_view.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/meal_card.dart';
 import '../widgets/meal_image.dart';
+import '../widgets/motion_widgets.dart';
 import '../widgets/timer_banner.dart';
 import 'detail_screen.dart';
 
@@ -95,13 +96,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _openDetail(Meal meal) {
-    openMealDetail(context, _service, meal);
+  void _openDetail(Meal meal, {String? heroTag}) {
+    openMealDetail(context, _service, meal, heroTag: heroTag);
   }
 
   void _openRandom() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      EditorialPageRoute<void>(
         builder: (_) => DetailScreen(
           title: 'Resep Acak',
           loader: _service.fetchRandomMeal,
@@ -360,112 +361,128 @@ class _HomeScreenState extends State<HomeScreen> {
             final c = context.culinary;
             final theme = Theme.of(context);
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'PILIHAN HARI INI',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: c.olive,
-                                letterSpacing: 0.9,
-                                fontWeight: FontWeight.w700,
+            final featuredHeroTag = 'home-featured-${featured.id}';
+            return AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              switchInCurve: Curves.easeOutCubic,
+              child: Column(
+                key: ValueKey<String>(
+                  '${_selectedCategory ?? _activeQuery}-${meals.length}',
+                ),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'PILIHAN HARI INI',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: c.olive,
+                                  letterSpacing: 0.9,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Resep Unggulan Hari Ini',
-                              style: theme.textTheme.headlineMedium,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.blushTint,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '${meals.length} resep',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: c.terracotta,
-                            fontWeight: FontWeight.w700,
+                              const SizedBox(height: 2),
+                              Text(
+                                'Resep Unggulan Hari Ini',
+                                style: theme.textTheme.headlineMedium,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _FeaturedMealCard(
-                    meal: featured,
-                    fallbackCategory: _selectedCategory,
-                    onTap: () => _openDetail(featured),
-                  ),
-                ),
-                if (rest.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Jelajahi Koleksi Resep',
-                          style: theme.textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Ketuk resep untuk melihat bahan, takaran, dan langkah memasak',
-                          style: theme.textTheme.bodySmall,
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.blushTint,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${meals.length} resep',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: c.terracotta,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 14,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 0.74,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: _FeaturedMealCard(
+                      meal: featured,
+                      heroTag: featuredHeroTag,
+                      fallbackCategory: _selectedCategory,
+                      onTap: () =>
+                          _openDetail(featured, heroTag: featuredHeroTag),
                     ),
-                    itemCount: rest.length,
-                    itemBuilder: (context, index) {
-                      final meal = rest[index];
-                      return MealCard(
-                        meal: meal,
-                        onTap: () => _openDetail(meal),
-                      );
-                    },
                   ),
-                ] else
-                  const SizedBox(height: 28),
-              ],
+                  if (rest.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Jelajahi Koleksi Resep',
+                            style: theme.textTheme.headlineMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Ketuk resep untuk melihat bahan, takaran, dan langkah memasak',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 14,
+                        crossAxisSpacing: 12,
+                        childAspectRatio: 0.74,
+                      ),
+                      itemCount: rest.length,
+                      itemBuilder: (context, index) {
+                        final meal = rest[index];
+                        final gridTag = 'home-grid-${meal.id}';
+                        return StaggeredEntrance(
+                          key: ValueKey(gridTag),
+                          delay: Duration(milliseconds: 35 * (index % 8)),
+                          child: MealCard(
+                            meal: meal,
+                            heroTag: gridTag,
+                            onTap: () => _openDetail(meal, heroTag: gridTag),
+                          ),
+                        );
+                      },
+                    ),
+                  ] else
+                    const SizedBox(height: 28),
+                ],
+              ),
             );
           },
         ),
@@ -477,11 +494,13 @@ class _HomeScreenState extends State<HomeScreen> {
 class _FeaturedMealCard extends StatelessWidget {
   const _FeaturedMealCard({
     required this.meal,
+    required this.heroTag,
     required this.fallbackCategory,
     required this.onTap,
   });
 
   final Meal meal;
+  final String heroTag;
   final String? fallbackCategory;
   final VoidCallback onTap;
 
@@ -491,31 +510,35 @@ class _FeaturedMealCard extends StatelessWidget {
     final theme = Theme.of(context);
     final categoryText = meal.category ?? fallbackCategory;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: c.border),
-        boxShadow: [
-          BoxShadow(
-            color: c.shadowColor,
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 16 / 10,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  MealImage(url: meal.thumbnail),
+    return PressableScale(
+      child: Container(
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: c.border),
+          boxShadow: [
+            BoxShadow(
+              color: c.shadowColor,
+              blurRadius: 20,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 16 / 10,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Hero(
+                      tag: heroTag,
+                      child: MealImage(url: meal.thumbnail),
+                    ),
                   Positioned(
                     top: 12,
                     left: 12,
@@ -556,25 +579,12 @@ class _FeaturedMealCard extends StatelessWidget {
                       listenable: AppState.instance,
                       builder: (context, _) {
                         final fav = AppState.instance.isFavorite(meal.id);
-                        return Material(
-                          color: c.card.withValues(alpha: 0.9),
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () => AppState.instance.toggleFavorite(meal),
-                            child: Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Icon(
-                                fav
-                                    ? Icons.favorite_rounded
-                                    : Icons.favorite_border_rounded,
-                                size: 20,
-                                color: fav
-                                    ? const Color(0xFFBA1A1A)
-                                    : c.textPrimary,
-                              ),
-                            ),
-                          ),
+                        return AnimatedFavoriteButton(
+                          isFavorite: fav,
+                          iconSize: 20,
+                          padding: 8,
+                          elevation: 0,
+                          onTap: () => AppState.instance.toggleFavorite(meal),
                         );
                       },
                     ),
@@ -645,6 +655,7 @@ class _FeaturedMealCard extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

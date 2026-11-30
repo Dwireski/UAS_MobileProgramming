@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/meal.dart';
 import '../services/meal_api_service.dart';
@@ -170,30 +171,66 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ),
                 const SizedBox(height: 14),
                 Container(
+                  height: 48,
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: c.surfaceContainer,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: c.border),
                   ),
-                  child: Row(
+                  child: Stack(
                     children: [
-                      Expanded(
-                        child: _ModePill(
-                          label: 'Negara',
-                          icon: Icons.public_rounded,
-                          selected: _mode == _ExploreMode.area,
-                          onTap: () => setState(() => _mode = _ExploreMode.area),
+                      AnimatedAlign(
+                        alignment: _mode == _ExploreMode.area
+                            ? Alignment.centerLeft
+                            : Alignment.centerRight,
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        child: FractionallySizedBox(
+                          widthFactor: 0.5,
+                          heightFactor: 1,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: c.card,
+                              borderRadius: BorderRadius.circular(999),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: c.shadowColor,
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                      Expanded(
-                        child: _ModePill(
-                          label: 'Bahan',
-                          icon: Icons.kitchen_outlined,
-                          selected: _mode == _ExploreMode.ingredient,
-                          onTap: () =>
-                              setState(() => _mode = _ExploreMode.ingredient),
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _ModePill(
+                              label: 'Negara',
+                              icon: Icons.public_rounded,
+                              selected: _mode == _ExploreMode.area,
+                              onTap: () {
+                                if (_mode == _ExploreMode.area) return;
+                                HapticFeedback.selectionClick();
+                                setState(() => _mode = _ExploreMode.area);
+                              },
+                            ),
+                          ),
+                          Expanded(
+                            child: _ModePill(
+                              label: 'Bahan',
+                              icon: Icons.kitchen_outlined,
+                              selected: _mode == _ExploreMode.ingredient,
+                              onTap: () {
+                                if (_mode == _ExploreMode.ingredient) return;
+                                HapticFeedback.selectionClick();
+                                setState(() => _mode = _ExploreMode.ingredient);
+                              },
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -202,9 +239,48 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
           Expanded(
-            child: IndexedStack(
-              index: _mode.index,
-              children: [_buildAreaMode(), _buildIngredientMode()],
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                IgnorePointer(
+                  ignoring: _mode != _ExploreMode.area,
+                  child: AnimatedOpacity(
+                    opacity: _mode == _ExploreMode.area ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedSlide(
+                      offset: _mode == _ExploreMode.area
+                          ? Offset.zero
+                          : const Offset(-0.03, 0),
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      child: TickerMode(
+                        enabled: _mode == _ExploreMode.area,
+                        child: _buildAreaMode(),
+                      ),
+                    ),
+                  ),
+                ),
+                IgnorePointer(
+                  ignoring: _mode != _ExploreMode.ingredient,
+                  child: AnimatedOpacity(
+                    opacity: _mode == _ExploreMode.ingredient ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedSlide(
+                      offset: _mode == _ExploreMode.ingredient
+                          ? Offset.zero
+                          : const Offset(0.03, 0),
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      child: TickerMode(
+                        enabled: _mode == _ExploreMode.ingredient,
+                        child: _buildIngredientMode(),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -293,12 +369,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
-                              'Resep Autentik $_selectedArea',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
-                                  ?.copyWith(color: Colors.white),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 220),
+                              transitionBuilder: (child, anim) =>
+                                  FadeTransition(
+                                opacity: anim,
+                                child: child,
+                              ),
+                              child: Align(
+                                key: ValueKey<String>(_selectedArea!),
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Resep Autentik $_selectedArea',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(color: Colors.white),
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -310,6 +398,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             Expanded(
               child: _buildResults(
                 _areaMealsFuture,
+                heroPrefix: 'explore-area',
                 emptyMessage: 'Belum ada resep dari negara ini.',
                 onRetry: () {
                   final area = _selectedArea;
@@ -402,6 +491,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ? const _IngredientHint()
               : _buildResults(
                   _ingredientMealsFuture,
+                  heroPrefix: 'explore-ingredient',
                   emptyMessage:
                       'Tidak ada resep dengan bahan "$_ingredientQuery".',
                   onRetry: () => _searchIngredient(_ingredientQuery),
@@ -413,6 +503,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   Widget _buildResults(
     Future<List<Meal>>? future, {
+    required String heroPrefix,
     required String emptyMessage,
     required VoidCallback onRetry,
   }) {
@@ -458,7 +549,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
             Expanded(
               child: MealGrid(
                 meals: meals,
-                onMealTap: (meal) => openMealDetail(context, _service, meal),
+                heroPrefix: heroPrefix,
+                onMealTap: (meal) => openMealDetail(
+                  context,
+                  _service,
+                  meal,
+                  heroTag: '$heroPrefix-${meal.id}',
+                ),
               ),
             ),
           ],
@@ -485,39 +582,30 @@ class _ModePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.culinary;
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? c.card : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: c.shadowColor,
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
+      child: Center(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 18,
-              color: selected ? c.terracotta : c.textSecondary,
+            AnimatedScale(
+              scale: selected ? 1.08 : 1.0,
+              duration: const Duration(milliseconds: 180),
+              child: Icon(
+                icon,
+                size: 18,
+                color: selected ? c.terracotta : c.textSecondary,
+              ),
             ),
             const SizedBox(width: 6),
-            Text(
-              label,
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 180),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 color: selected ? c.textPrimary : c.textSecondary,
               ),
+              child: Text(label),
             ),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -9,8 +10,8 @@ import 'shopping_list_screen.dart';
 
 /// Kerangka utama aplikasi dengan navigasi bawah bergaya "Warm Culinary Editorial".
 ///
-/// Memakai [IndexedStack] sehingga posisi gulir dan data yang sudah dimuat
-/// tetap terjaga saat pengguna berpindah tab.
+/// Menjaga semua halaman tetap hidup (posisi gulir dan data tidak hilang),
+/// sambil memberi transisi pudar + geser halus saat berpindah tab.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -33,7 +34,29 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final c = context.culinary;
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          for (var i = 0; i < _pages.length; i++)
+            IgnorePointer(
+              ignoring: i != _index,
+              child: AnimatedOpacity(
+                opacity: i == _index ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                child: AnimatedSlide(
+                  offset: i == _index ? Offset.zero : const Offset(0, 0.015),
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  child: TickerMode(
+                    enabled: i == _index,
+                    child: _pages[i],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: c.card,
@@ -53,7 +76,11 @@ class _MainShellState extends State<MainShell> {
             final pending = _state.pendingCount;
             return NavigationBar(
               selectedIndex: _index,
-              onDestinationSelected: (value) => setState(() => _index = value),
+              onDestinationSelected: (value) {
+                if (value == _index) return;
+                HapticFeedback.selectionClick();
+                setState(() => _index = value);
+              },
               destinations: [
                 const NavigationDestination(
                   icon: Icon(Icons.home_outlined),
@@ -66,35 +93,27 @@ class _MainShellState extends State<MainShell> {
                   label: 'Jelajah',
                 ),
                 NavigationDestination(
-                  icon: Badge(
-                    backgroundColor: c.terracotta,
-                    textColor: Colors.white,
-                    label: Text('$favorites'),
-                    isLabelVisible: favorites > 0,
+                  icon: _AnimatedNavBadge(
+                    count: favorites,
+                    color: c.terracotta,
                     child: const Icon(Icons.favorite_border_rounded),
                   ),
-                  selectedIcon: Badge(
-                    backgroundColor: c.terracotta,
-                    textColor: Colors.white,
-                    label: Text('$favorites'),
-                    isLabelVisible: favorites > 0,
+                  selectedIcon: _AnimatedNavBadge(
+                    count: favorites,
+                    color: c.terracotta,
                     child: const Icon(Icons.favorite_rounded),
                   ),
                   label: 'Favorit',
                 ),
                 NavigationDestination(
-                  icon: Badge(
-                    backgroundColor: c.olive,
-                    textColor: Colors.white,
-                    label: Text('$pending'),
-                    isLabelVisible: pending > 0,
+                  icon: _AnimatedNavBadge(
+                    count: pending,
+                    color: c.olive,
                     child: const Icon(Icons.shopping_basket_outlined),
                   ),
-                  selectedIcon: Badge(
-                    backgroundColor: c.olive,
-                    textColor: Colors.white,
-                    label: Text('$pending'),
-                    isLabelVisible: pending > 0,
+                  selectedIcon: _AnimatedNavBadge(
+                    count: pending,
+                    color: c.olive,
                     child: const Icon(Icons.shopping_basket_rounded),
                   ),
                   label: 'Belanja',
@@ -104,6 +123,36 @@ class _MainShellState extends State<MainShell> {
           },
         ),
       ),
+    );
+  }
+}
+
+class _AnimatedNavBadge extends StatelessWidget {
+  const _AnimatedNavBadge({
+    required this.count,
+    required this.color,
+    required this.child,
+  });
+
+  final int count;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Badge(
+      backgroundColor: color,
+      textColor: Colors.white,
+      isLabelVisible: count > 0,
+      label: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        transitionBuilder: (labelChild, anim) => ScaleTransition(
+          scale: anim,
+          child: FadeTransition(opacity: anim, child: labelChild),
+        ),
+        child: Text('$count', key: ValueKey<int>(count)),
+      ),
+      child: child,
     );
   }
 }

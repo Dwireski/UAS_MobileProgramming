@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/motion_widgets.dart';
 import 'main_shell.dart';
 
 /// Halaman Selamat Datang bertema "Warm Culinary Editorial".
@@ -24,7 +26,7 @@ class WelcomeScreen extends StatelessWidget {
       Navigator.of(context).pop();
     } else {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const MainShell()),
+        EditorialPageRoute<void>(builder: (_) => const MainShell()),
       );
     }
   }
@@ -52,79 +54,97 @@ class WelcomeScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: c.oliveTint,
-                                shape: BoxShape.circle,
+                        StaggeredEntrance(
+                          delay: const Duration(milliseconds: 80),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  color: c.oliveTint,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.eco_rounded,
+                                  size: 16,
+                                  color: c.olive,
+                                ),
                               ),
-                              child: Icon(
-                                Icons.eco_rounded,
-                                size: 16,
-                                color: c.olive,
+                              const SizedBox(width: 8),
+                              Text(
+                                'Dapur Dunia',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: c.textPrimary,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Dapur Dunia',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: c.textPrimary,
+                              Text(
+                                '  •  Katalog Resep TheMealDB',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: c.textMuted,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '  •  Katalog Resep TheMealDB',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: c.textMuted,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 14),
-                        Text(
-                          'Jelajahi Rasa Dunia,\nHadirkan di Meja Makan Anda',
-                          style: theme.textTheme.headlineLarge?.copyWith(
-                            height: 1.15,
+                        StaggeredEntrance(
+                          delay: const Duration(milliseconds: 140),
+                          child: Text(
+                            'Jelajahi Rasa Dunia,\nHadirkan di Meja Makan Anda',
+                            style: theme.textTheme.headlineLarge?.copyWith(
+                              height: 1.15,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Text(
-                          'Telusuri ratusan resep autentik dari berbagai negara lewat TheMealDB API, simpan favorit Anda, susun daftar belanja otomatis, dan masak tepat waktu dengan timer latar belakang.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: c.textSecondary,
-                            height: 1.5,
+                        StaggeredEntrance(
+                          delay: const Duration(milliseconds: 200),
+                          child: Text(
+                            'Telusuri ratusan resep autentik dari berbagai negara lewat TheMealDB API, simpan favorit Anda, susun daftar belanja otomatis, dan masak tepat waktu dengan timer latar belakang.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: c.textSecondary,
+                              height: 1.5,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 20),
-                        _FeatureRow(
-                          icon: Icons.public_rounded,
-                          iconBg: c.turmericTint,
-                          iconColor: c.onTurmericTint,
-                          title: 'Jelajah Negara & Bahan',
-                          subtitle:
-                              'Filter resep berdasarkan negara asal maupun bahan dapur yang Anda miliki.',
+                        StaggeredEntrance(
+                          delay: const Duration(milliseconds: 260),
+                          child: _FeatureRow(
+                            icon: Icons.public_rounded,
+                            iconBg: c.turmericTint,
+                            iconColor: c.onTurmericTint,
+                            title: 'Jelajah Negara & Bahan',
+                            subtitle:
+                                'Filter resep berdasarkan negara asal maupun bahan dapur yang Anda miliki.',
+                          ),
                         ),
                         const SizedBox(height: 10),
-                        _FeatureRow(
-                          icon: Icons.shopping_bag_outlined,
-                          iconBg: c.oliveTint,
-                          iconColor: c.olive,
-                          title: 'Daftar Belanja 1-Klik',
-                          subtitle:
-                              'Pilih dan masukkan bahan resep langsung ke daftar belanja tanpa duplikasi.',
+                        StaggeredEntrance(
+                          delay: const Duration(milliseconds: 320),
+                          child: _FeatureRow(
+                            icon: Icons.shopping_bag_outlined,
+                            iconBg: c.oliveTint,
+                            iconColor: c.olive,
+                            title: 'Daftar Belanja 1-Klik',
+                            subtitle:
+                                'Pilih dan masukkan bahan resep langsung ke daftar belanja tanpa duplikasi.',
+                          ),
                         ),
                         const SizedBox(height: 10),
-                        _FeatureRow(
-                          icon: Icons.timer_outlined,
-                          iconBg: c.blushTint,
-                          iconColor: c.terracotta,
-                          title: 'Timer Masak & Pengingat Harian',
-                          subtitle:
-                              'Timer akurat di latar belakang lengkap dengan notifikasi selesai & pengingat jadwal.',
+                        StaggeredEntrance(
+                          delay: const Duration(milliseconds: 380),
+                          child: _FeatureRow(
+                            icon: Icons.timer_outlined,
+                            iconBg: c.blushTint,
+                            iconColor: c.terracotta,
+                            title: 'Timer Masak & Pengingat Harian',
+                            subtitle:
+                                'Timer akurat di latar belakang lengkap dengan notifikasi selesai & pengingat jadwal.',
+                          ),
                         ),
                       ],
                     ),
@@ -143,19 +163,24 @@ class WelcomeScreen extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => _enterApp(context),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            isPreview
-                                ? 'Kembali ke Aplikasi'
-                                : 'Mulai Eksplorasi Resep',
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(Icons.arrow_forward_rounded, size: 18),
-                        ],
+                    child: PressableScale(
+                      child: FilledButton(
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          _enterApp(context);
+                        },
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              isPreview
+                                  ? 'Kembali ke Aplikasi'
+                                  : 'Mulai Eksplorasi Resep',
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.arrow_forward_rounded, size: 18),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -264,35 +289,38 @@ class _HeroBanner extends StatelessWidget {
                     ],
                   ),
                 ),
-                Material(
-                  color: c.card.withValues(alpha: 0.92),
-                  borderRadius: BorderRadius.circular(999),
-                  child: InkWell(
-                    onTap: onSkip,
+                PressableScale(
+                  pressedScale: 0.94,
+                  child: Material(
+                    color: c.card.withValues(alpha: 0.92),
                     borderRadius: BorderRadius.circular(999),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 7,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Lewati',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                    child: InkWell(
+                      onTap: onSkip,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Lewati',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: c.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 16,
                               color: c.textPrimary,
                             ),
-                          ),
-                          const SizedBox(width: 2),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            size: 16,
-                            color: c.textPrimary,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -304,64 +332,68 @@ class _HeroBanner extends StatelessWidget {
             left: 16,
             right: 16,
             bottom: 16,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: c.card.withValues(alpha: 0.95),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: c.shadowColor,
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: c.blushTint,
-                      borderRadius: BorderRadius.circular(12),
+            child: StaggeredEntrance(
+              delay: const Duration(milliseconds: 120),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: c.card.withValues(alpha: 0.95),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: c.shadowColor,
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
                     ),
-                    child: Icon(
-                      Icons.soup_kitchen_rounded,
-                      color: c.terracotta,
-                      size: 20,
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: c.blushTint,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.soup_kitchen_rounded,
+                        color: c.terracotta,
+                        size: 20,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'INSPIRASI DAPUR DUNIA',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                            color: c.terracotta,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'INSPIRASI DAPUR DUNIA',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.8,
+                              color: c.terracotta,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Data Resep Langsung dari TheMealDB',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: c.textPrimary,
+                          const SizedBox(height: 2),
+                          Text(
+                            'Data Resep Langsung dari TheMealDB',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: c.textPrimary,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

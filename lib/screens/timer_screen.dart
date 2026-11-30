@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../services/notification_service.dart';
 import '../state/cooking_timer_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
+import '../widgets/motion_widgets.dart';
 
 /// Halaman timer masak bergaya "Warm Culinary Editorial".
 ///
@@ -26,6 +28,7 @@ class _TimerScreenState extends State<TimerScreen> {
   int _selectedMinutes = 10;
 
   Future<void> _start() async {
+    HapticFeedback.mediumImpact();
     await NotificationService.instance.requestPermission();
     _timer.start(
       Duration(minutes: _selectedMinutes),
@@ -89,16 +92,22 @@ class _TimerScreenState extends State<TimerScreen> {
                         children: [
                           Row(
                             children: [
-                              Container(
-                                width: 7,
-                                height: 7,
-                                decoration: BoxDecoration(
-                                  color: running
-                                      ? c.terracotta
-                                      : (finished
-                                          ? theme.colorScheme.error
-                                          : c.olive),
-                                  shape: BoxShape.circle,
+                              PulseGlow(
+                                active: running || finished,
+                                minScale: 0.78,
+                                maxScale: 1.25,
+                                duration: const Duration(milliseconds: 900),
+                                child: Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: running
+                                        ? c.terracotta
+                                        : (finished
+                                            ? theme.colorScheme.error
+                                            : c.olive),
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -137,25 +146,40 @@ class _TimerScreenState extends State<TimerScreen> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Container(
-                        margin: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              c.turmericTint.withValues(alpha: 0.28),
-                              c.blushTint.withValues(alpha: 0.14),
-                              Colors.transparent,
-                            ],
+                      PulseGlow(
+                        active: running || finished,
+                        minScale: 0.94,
+                        maxScale: 1.05,
+                        child: Container(
+                          margin: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                (finished ? theme.colorScheme.error : c.turmericTint)
+                                    .withValues(alpha: finished ? 0.2 : 0.28),
+                                c.blushTint.withValues(alpha: 0.14),
+                                Colors.transparent,
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                      CircularProgressIndicator(
-                        value: idle ? 1.0 : _timer.progress,
-                        strokeWidth: 12,
-                        strokeCap: StrokeCap.round,
-                        backgroundColor: c.surfaceHigh,
-                        color: ringColor,
+                      TweenAnimationBuilder<double>(
+                        tween: Tween<double>(
+                          end: idle ? 1.0 : _timer.progress,
+                        ),
+                        duration: Duration(milliseconds: idle ? 220 : 450),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, value, _) {
+                          return CircularProgressIndicator(
+                            value: value,
+                            strokeWidth: 12,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: c.surfaceHigh,
+                            color: ringColor,
+                          );
+                        },
                       ),
                       Center(
                         child: Column(
@@ -217,69 +241,115 @@ class _TimerScreenState extends State<TimerScreen> {
                 ),
               ),
               const SizedBox(height: 28),
-              if (idle) ...[
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final minutes in _presets)
-                      ChoiceChip(
-                        label: Text('$minutes menit'),
-                        selected: _selectedMinutes == minutes,
-                        onSelected: (_) {
-                          setState(() => _selectedMinutes = minutes);
-                        },
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: _start,
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('Mulai Memasak'),
-                ),
-              ],
-              if (running) ...[
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () =>
-                          _timer.addTime(const Duration(minutes: -1)),
-                      child: const Text('-1 menit'),
-                    ),
-                    OutlinedButton(
-                      onPressed: () =>
-                          _timer.addTime(const Duration(minutes: 1)),
-                      child: const Text('+1 menit'),
-                    ),
-                    OutlinedButton(
-                      onPressed: () =>
-                          _timer.addTime(const Duration(minutes: 5)),
-                      child: const Text('+5 menit'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                FilledButton.tonalIcon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: c.blushTint,
-                    foregroundColor: c.terracotta,
-                  ),
-                  onPressed: _timer.stop,
-                  icon: const Icon(Icons.stop_rounded),
-                  label: const Text('Batalkan Timer'),
-                ),
-              ],
-              if (finished)
-                FilledButton.icon(
-                  onPressed: _timer.stop,
-                  icon: const Icon(Icons.check_rounded),
-                  label: const Text('Selesai'),
-                ),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                switchInCurve: Curves.easeOutCubic,
+                child: idle
+                    ? Column(
+                        key: const ValueKey('timer-idle'),
+                        children: [
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final minutes in _presets)
+                                ChoiceChip(
+                                  label: Text('$minutes menit'),
+                                  selected: _selectedMinutes == minutes,
+                                  onSelected: (_) {
+                                    HapticFeedback.selectionClick();
+                                    setState(() => _selectedMinutes = minutes);
+                                  },
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            width: double.infinity,
+                            child: PressableScale(
+                              child: FilledButton.icon(
+                                onPressed: _start,
+                                icon: const Icon(Icons.play_arrow_rounded),
+                                label: const Text('Mulai Memasak'),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : running
+                        ? Column(
+                            key: const ValueKey('timer-running'),
+                            children: [
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: () {
+                                      HapticFeedback.selectionClick();
+                                      _timer.addTime(
+                                        const Duration(minutes: -1),
+                                      );
+                                    },
+                                    child: const Text('-1 menit'),
+                                  ),
+                                  OutlinedButton(
+                                    onPressed: () {
+                                      HapticFeedback.selectionClick();
+                                      _timer.addTime(
+                                        const Duration(minutes: 1),
+                                      );
+                                    },
+                                    child: const Text('+1 menit'),
+                                  ),
+                                  OutlinedButton(
+                                    onPressed: () {
+                                      HapticFeedback.selectionClick();
+                                      _timer.addTime(
+                                        const Duration(minutes: 5),
+                                      );
+                                    },
+                                    child: const Text('+5 menit'),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+                              SizedBox(
+                                width: double.infinity,
+                                child: PressableScale(
+                                  child: FilledButton.tonalIcon(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: c.blushTint,
+                                      foregroundColor: c.terracotta,
+                                    ),
+                                    onPressed: () {
+                                      HapticFeedback.mediumImpact();
+                                      _timer.stop();
+                                    },
+                                    icon: const Icon(Icons.stop_rounded),
+                                    label: const Text('Batalkan Timer'),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : SizedBox(
+                            key: const ValueKey('timer-finished'),
+                            width: double.infinity,
+                            child: PressableScale(
+                              child: FilledButton.icon(
+                                onPressed: () {
+                                  HapticFeedback.mediumImpact();
+                                  _timer.stop();
+                                },
+                                icon: const Icon(Icons.check_rounded),
+                                label: const Text('Selesai'),
+                              ),
+                            ),
+                          ),
+              ),
               const SizedBox(height: 24),
               // Strip Info Fitur Timer & Tips Dapur
               Container(

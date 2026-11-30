@@ -8,17 +8,26 @@ import '../theme/app_theme.dart';
 import '../widgets/error_view.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/meal_image.dart';
+import '../widgets/motion_widgets.dart';
 import 'shopping_list_screen.dart';
 import 'timer_screen.dart';
 
 /// Halaman detail resep bergaya "Warm Culinary Editorial":
-/// foto hidangan, metadata asli TheMealDB, daftar bahan dengan pop-up seleksi
-/// belanja, langkah memasak berurutan, dan tautan video tutorial.
+/// foto hidangan dengan transisi Hero, metadata asli TheMealDB, daftar bahan
+/// dengan pop-up seleksi belanja, langkah memasak interaktif, dan tautan video.
 class DetailScreen extends StatefulWidget {
-  const DetailScreen({super.key, required this.title, required this.loader});
+  const DetailScreen({
+    super.key,
+    required this.title,
+    required this.loader,
+    this.heroTag,
+    this.initialMeal,
+  });
 
   final String title;
   final Future<Meal> Function() loader;
+  final String? heroTag;
+  final Meal? initialMeal;
 
   @override
   State<DetailScreen> createState() => _DetailScreenState();
@@ -52,6 +61,29 @@ class _DetailScreenState extends State<DetailScreen> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
+            final preview = widget.initialMeal;
+            if (preview != null) {
+              return ListView(
+                padding: const EdgeInsets.only(bottom: 36),
+                children: [
+                  _MealHeroBanner(meal: preview, heroTag: widget.heroTag),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                    child: Text(
+                      preview.name,
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineLarge
+                          ?.copyWith(fontSize: 28),
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: LoadingView(message: 'Memuat detail resep...'),
+                  ),
+                ],
+              );
+            }
             return const LoadingView(message: 'Memuat detail resep...');
           }
           if (snapshot.hasError) {
@@ -67,17 +99,94 @@ class _DetailScreenState extends State<DetailScreen> {
               onRetry: _retry,
             );
           }
-          return _MealDetailView(meal: meal);
+          return _MealDetailView(meal: meal, heroTag: widget.heroTag);
         },
       ),
     );
   }
 }
 
-class _MealDetailView extends StatelessWidget {
-  const _MealDetailView({required this.meal});
+class _MealHeroBanner extends StatelessWidget {
+  const _MealHeroBanner({required this.meal, this.heroTag});
 
   final Meal meal;
+  final String? heroTag;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.culinary;
+    Widget image = MealImage(url: meal.thumbnail);
+    if (heroTag != null) {
+      image = Hero(tag: heroTag!, child: image);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: AspectRatio(
+          aspectRatio: 16 / 10,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              image,
+              if (meal.area != null)
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.card.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.public_rounded,
+                          size: 13,
+                          color: c.terracotta,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          meal.area!.toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.6,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MealDetailView extends StatefulWidget {
+  const _MealDetailView({required this.meal, this.heroTag});
+
+  final Meal meal;
+  final String? heroTag;
+
+  @override
+  State<_MealDetailView> createState() => _MealDetailViewState();
+}
+
+class _MealDetailViewState extends State<_MealDetailView> {
+  final Set<int> _completedSteps = <int>{};
+
+  Meal get meal => widget.meal;
 
   List<String> get _steps {
     final text = meal.instructions;
@@ -87,6 +196,15 @@ class _MealDetailView extends StatelessWidget {
         .map((line) => line.trim())
         .where((line) => line.isNotEmpty)
         .toList();
+  }
+
+  void _toggleStep(int index) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (!_completedSteps.add(index)) {
+        _completedSteps.remove(index);
+      }
+    });
   }
 
   Future<void> _copyLink(BuildContext context, String url) async {
@@ -107,56 +225,7 @@ class _MealDetailView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 36),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: AspectRatio(
-              aspectRatio: 16 / 10,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  MealImage(url: meal.thumbnail),
-                  if (meal.area != null)
-                    Positioned(
-                      top: 12,
-                      left: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.card.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.public_rounded,
-                              size: 13,
-                              color: c.terracotta,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              meal.area!.toUpperCase(),
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.6,
-                                color: c.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        _MealHeroBanner(meal: meal, heroTag: widget.heroTag),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
           child: Column(
@@ -313,26 +382,44 @@ class _MealDetailView extends StatelessWidget {
                 children: [
                   Text('Cara Memasak', style: theme.textTheme.headlineMedium),
                   if (steps.isNotEmpty)
-                    Container(
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: c.oliveTint,
+                        color: _completedSteps.length == steps.length
+                            ? c.olive
+                            : c.oliveTint,
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: Text(
-                        '${steps.length} Langkah',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: c.olive,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: Text(
+                          _completedSteps.isEmpty
+                              ? '${steps.length} Langkah'
+                              : '${_completedSteps.length}/${steps.length} Selesai',
+                          key: ValueKey<int>(_completedSteps.length),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: _completedSteps.length == steps.length
+                                ? Colors.white
+                                : c.olive,
+                          ),
                         ),
                       ),
                     ),
                 ],
               ),
+              if (steps.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Ketuk langkah untuk menandai yang sudah dikerjakan.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: c.textMuted),
+                ),
+              ],
               const SizedBox(height: 12),
               if (steps.isEmpty)
                 const Text('Instruksi tidak tersedia.')
@@ -340,43 +427,90 @@ class _MealDetailView extends StatelessWidget {
                 for (var i = 0; i < steps.length; i++)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: c.card,
+                    child: PressableScale(
+                      pressedScale: 0.985,
+                      child: Material(
+                        color: Colors.transparent,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: c.border),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 28,
-                            height: 28,
-                            alignment: Alignment.center,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => _toggleStep(i),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: c.terracotta,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Text(
-                              '${i + 1}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
+                              color: _completedSteps.contains(i)
+                                  ? c.oliveTint.withValues(alpha: 0.45)
+                                  : c.card,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: _completedSteps.contains(i)
+                                    ? c.olive.withValues(alpha: 0.45)
+                                    : c.border,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              steps[i],
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                height: 1.5,
-                              ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 220),
+                                  width: 28,
+                                  height: 28,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: _completedSteps.contains(i)
+                                        ? c.olive
+                                        : c.terracotta,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 200),
+                                    transitionBuilder: (child, anim) =>
+                                        ScaleTransition(
+                                      scale: anim,
+                                      child: child,
+                                    ),
+                                    child: _completedSteps.contains(i)
+                                        ? const Icon(
+                                            Icons.check_rounded,
+                                            key: ValueKey('done'),
+                                            size: 16,
+                                            color: Colors.white,
+                                          )
+                                        : Text(
+                                            '${i + 1}',
+                                            key: ValueKey('step-$i'),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: AnimatedOpacity(
+                                    duration: const Duration(milliseconds: 200),
+                                    opacity:
+                                        _completedSteps.contains(i) ? 0.65 : 1,
+                                    child: Text(
+                                      steps[i],
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
+                                        height: 1.5,
+                                        decoration: _completedSteps.contains(i)
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -477,12 +611,19 @@ class _StatDivider extends StatelessWidget {
   }
 }
 
-/// Membuka halaman detail resep berdasarkan id.
-void openMealDetail(BuildContext context, MealApiService service, Meal meal) {
+/// Membuka halaman detail resep berdasarkan id dengan transisi Hero opsional.
+void openMealDetail(
+  BuildContext context,
+  MealApiService service,
+  Meal meal, {
+  String? heroTag,
+}) {
   Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    EditorialPageRoute<void>(
       builder: (_) => DetailScreen(
         title: meal.name,
+        heroTag: heroTag,
+        initialMeal: meal,
         loader: () => service.fetchMealDetail(meal.id),
       ),
     ),
@@ -530,41 +671,64 @@ class _ActionRow extends StatelessWidget {
           listenable: state,
           builder: (context, _) {
             final fav = state.isFavorite(meal.id);
-            return OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                backgroundColor: fav ? c.blushTint : c.card,
-                foregroundColor: fav ? c.terracotta : c.textPrimary,
-                side: BorderSide(
-                  color: fav ? c.terracotta : c.border,
+            return PressableScale(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: fav ? c.blushTint : c.card,
+                  foregroundColor: fav ? c.terracotta : c.textPrimary,
+                  side: BorderSide(
+                    color: fav ? c.terracotta : c.border,
+                  ),
                 ),
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  state.toggleFavorite(meal);
+                },
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 240),
+                  switchInCurve: Curves.elasticOut,
+                  transitionBuilder: (child, anim) => ScaleTransition(
+                    scale: anim,
+                    child: child,
+                  ),
+                  child: Icon(
+                    fav
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    key: ValueKey<bool>(fav),
+                    size: 18,
+                  ),
+                ),
+                label: Text(fav ? 'Favorit' : 'Simpan'),
               ),
-              onPressed: () => state.toggleFavorite(meal),
-              icon: Icon(
-                fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                size: 18,
-              ),
-              label: Text(fav ? 'Favorit' : 'Simpan'),
             );
           },
         ),
-        FilledButton.icon(
-          onPressed: () => _addToShoppingDirect(context),
-          icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
-          label: const Text('Belanja'),
+        PressableScale(
+          child: FilledButton.icon(
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              _addToShoppingDirect(context);
+            },
+            icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+            label: const Text('Belanja'),
+          ),
         ),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            backgroundColor: c.oliveTint.withValues(alpha: 0.45),
-            foregroundColor: c.olive,
-            side: BorderSide(color: c.olive.withValues(alpha: 0.3)),
-          ),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => TimerScreen(label: meal.name),
+        PressableScale(
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              backgroundColor: c.oliveTint.withValues(alpha: 0.45),
+              foregroundColor: c.olive,
+              side: BorderSide(color: c.olive.withValues(alpha: 0.3)),
             ),
+            onPressed: () => Navigator.of(context).push(
+              EditorialPageRoute<void>(
+                builder: (_) => TimerScreen(label: meal.name),
+              ),
+            ),
+            icon: const Icon(Icons.timer_outlined, size: 18),
+            label: const Text('Timer'),
           ),
-          icon: const Icon(Icons.timer_outlined, size: 18),
-          label: const Text('Timer'),
         ),
       ],
     );

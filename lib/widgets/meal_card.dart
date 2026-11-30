@@ -4,13 +4,21 @@ import '../models/meal.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import 'meal_image.dart';
+import 'motion_widgets.dart';
 
-/// Kartu resep bergaya "Warm Culinary Editorial".
+/// Kartu resep bergaya "Warm Culinary Editorial" dengan efek tekan taktil,
+/// transisi Hero foto hidangan, dan tombol favorit membal.
 class MealCard extends StatelessWidget {
-  const MealCard({super.key, required this.meal, required this.onTap});
+  const MealCard({
+    super.key,
+    required this.meal,
+    required this.onTap,
+    this.heroTag,
+  });
 
   final Meal meal;
   final VoidCallback onTap;
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +27,11 @@ class MealCard extends StatelessWidget {
     final area = meal.area;
     final category = meal.category;
     final subtitle = [category, area].whereType<String>().join(' • ');
+
+    Widget image = MealImage(url: meal.thumbnail);
+    if (heroTag != null) {
+      image = Hero(tag: heroTag!, child: image);
+    }
 
     final card = Container(
       decoration: BoxDecoration(
@@ -46,7 +59,7 @@ class MealCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    MealImage(url: meal.thumbnail),
+                    image,
                     if (area != null)
                       Positioned(
                         left: 8,
@@ -110,38 +123,27 @@ class MealCard extends StatelessWidget {
       ),
     );
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        card,
-        Positioned(
-          top: 10,
-          right: 10,
-          child: ListenableBuilder(
-            listenable: AppState.instance,
-            builder: (context, _) {
-              final fav = AppState.instance.isFavorite(meal.id);
-              return Material(
-                color: c.card.withValues(alpha: 0.88),
-                shape: const CircleBorder(),
-                elevation: 1,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
+    return PressableScale(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          card,
+          Positioned(
+            top: 10,
+            right: 10,
+            child: ListenableBuilder(
+              listenable: AppState.instance,
+              builder: (context, _) {
+                final fav = AppState.instance.isFavorite(meal.id);
+                return AnimatedFavoriteButton(
+                  isFavorite: fav,
                   onTap: () => AppState.instance.toggleFavorite(meal),
-                  child: Padding(
-                    padding: const EdgeInsets.all(7),
-                    child: Icon(
-                      fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                      size: 18,
-                      color: fav ? const Color(0xFFBA1A1A) : c.textPrimary,
-                    ),
-                  ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
