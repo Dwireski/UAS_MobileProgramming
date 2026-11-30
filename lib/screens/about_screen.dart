@@ -137,23 +137,26 @@ class AboutScreen extends StatelessWidget {
             title: 'Versi 2.0.0 (UAS): yang baru',
             children: [for (final item in _uasFeatures) _Bullet(item)],
           ),
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Material(
               color: c.card,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: c.border),
-            ),
-            child: Theme(
-              data: theme.copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                leading: Icon(Icons.history_rounded, color: c.terracotta),
-                title: Text(
-                  'Versi 1.0.0 (UTS)',
-                  style: theme.textTheme.headlineSmall?.copyWith(fontSize: 18),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: c.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Theme(
+                data: theme.copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  leading: Icon(Icons.history_rounded, color: c.terracotta),
+                  title: Text(
+                    'Versi 1.0.0 (UTS)',
+                    style: theme.textTheme.headlineSmall?.copyWith(fontSize: 18),
+                  ),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  children: [for (final item in _utsFeatures) _Bullet(item)],
                 ),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                children: [for (final item in _utsFeatures) _Bullet(item)],
               ),
             ),
           ),
