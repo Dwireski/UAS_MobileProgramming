@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// Halaman informasi aplikasi bergaya "Warm Culinary Editorial":
-/// versi, sumber data TheMealDB, keunggulan utama, teknologi, dan riwayat
-/// perubahan dari versi UTS ke versi UAS.
+/// versi, sumber data TheMealDB, teknologi, dan riwayat perubahan UTS ke UAS.
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
@@ -18,16 +17,13 @@ class AboutScreen extends StatelessWidget {
   ];
 
   static const List<String> _uasFeatures = [
-    'Navigasi bawah dengan empat tab: Beranda, Jelajah, Favorit, Belanja.',
-    'Halaman Jelajah: telusuri resep berdasarkan negara dan bahan.',
+    'Navigasi bawah empat tab: Beranda, Jelajah, Favorit, Belanja.',
+    'Halaman Jelajah untuk menelusuri resep berdasarkan negara dan bahan.',
     'Halaman Favorit dengan penyimpanan permanen di perangkat.',
-    'Halaman Daftar Belanja: ceklis, kemajuan, geser untuk menghapus.',
-    'Halaman Timer Masak yang tetap berjalan di latar belakang.',
-    'Notifikasi pengingat masak harian dan notifikasi timer selesai.',
-    'Halaman Pengaturan: tema terang/gelap dan jam pengingat.',
-    'Kartu saran menu sesuai waktu makan di Beranda.',
-    'Tombol favorit pada kartu resep, tombol belanja dan timer pada detail.',
-    'Halaman Tentang ini.',
+    'Daftar Belanja: ceklis item, hitung kemajuan, dan geser untuk hapus.',
+    'Timer Masak latar belakang lengkap dengan notifikasi selesai.',
+    'Pengaturan tema terang/gelap dan pengingat masak harian.',
+    'Kartu saran menu sesuai waktu makan dan halaman Tentang.',
   ];
 
   static const List<String> _techs = [
@@ -35,7 +31,7 @@ class AboutScreen extends StatelessWidget {
     'http: permintaan ke API TheMealDB',
     'shared_preferences: penyimpanan lokal permanen',
     'flutter_local_notifications dan timezone: notifikasi terjadwal',
-    'google_fonts: tipografi Newsreader & Plus Jakarta Sans',
+    'google_fonts: tipografi Newsreader dan Plus Jakarta Sans',
   ];
 
   @override
@@ -46,170 +42,96 @@ class AboutScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Tentang Aplikasi')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
         children: [
-          // Header Identitas Aplikasi
           Container(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [c.blushTint, c.surfaceLow],
-              ),
-              borderRadius: BorderRadius.circular(20),
+              color: c.surfaceLow,
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(color: c.border),
             ),
-            child: Column(
+            child: Row(
               children: [
                 Container(
-                  width: 68,
-                  height: 68,
+                  width: 56,
+                  height: 56,
                   decoration: BoxDecoration(
-                    color: c.card,
-                    shape: BoxShape.circle,
+                    color: c.blushTint,
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: c.border),
-                    boxShadow: [
-                      BoxShadow(
-                        color: c.shadowColor,
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
                   ),
                   child: Icon(
                     Icons.restaurant_menu_rounded,
-                    size: 34,
+                    size: 28,
                     color: c.terracotta,
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text('Dapur Dunia', style: theme.textTheme.headlineLarge),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.oliveTint,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    'Versi $appVersion (UAS)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: c.olive,
-                    ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Dapur Dunia', style: theme.textTheme.headlineMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Versi $appVersion (UAS)',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: c.terracotta,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          const _InfoCard(
-            eyebrow: 'CERITA & TUJUAN',
-            title: 'Tentang',
-            children: [
-              Text(
-                'Dapur Dunia adalah katalog resep makanan dari berbagai negara. '
-                'Pengguna dapat mencari resep, menyimpan favorit, membuat daftar '
-                'belanja, memakai timer masak, dan menerima pengingat memasak.',
-                style: TextStyle(height: 1.5),
-              ),
-            ],
-          ),
-          const _InfoCard(
-            eyebrow: 'API PUBLIK',
-            title: 'Sumber Data',
-            children: [
-              Text(
-                'Data resep berasal dari TheMealDB (themealdb.com) melalui API '
-                'publik. Aplikasi ini dibuat untuk keperluan tugas kuliah '
-                'Pemrograman Mobile.',
-                style: TextStyle(height: 1.5),
-              ),
-            ],
-          ),
-          _InfoCard(
-            eyebrow: 'RILIS TERBARU',
-            title: 'Versi 2.0.0 (UAS): yang baru',
-            children: [for (final item in _uasFeatures) _Bullet(item)],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Material(
-              color: c.card,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: c.border),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  leading: Icon(Icons.history_rounded, color: c.terracotta),
-                  title: Text(
-                    'Versi 1.0.0 (UTS)',
-                    style: theme.textTheme.headlineSmall?.copyWith(fontSize: 18),
-                  ),
-                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  children: [for (final item in _utsFeatures) _Bullet(item)],
-                ),
-              ),
-            ),
-          ),
-          _InfoCard(
-            eyebrow: 'ARSITEKTUR',
-            title: 'Teknologi',
-            children: [for (final item in _techs) _Bullet(item)],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({
-    required this.eyebrow,
-    required this.title,
-    required this.children,
-  });
-
-  final String eyebrow;
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.culinary;
-    final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+          const SizedBox(height: 22),
+          Text('Tentang', style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 6),
           Text(
-            eyebrow,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.9,
-              color: c.terracotta,
+            'Dapur Dunia adalah katalog resep makanan dari berbagai negara. '
+            'Anda dapat mencari resep, menyimpan favorit, membuat daftar belanja, '
+            'memakai timer masak, dan menerima pengingat memasak harian. '
+            'Seluruh data resep berasal dari API publik TheMealDB (themealdb.com) '
+            'untuk keperluan tugas kuliah Pemrograman Mobile.',
+            style: TextStyle(color: c.textSecondary, height: 1.55),
+          ),
+          const SizedBox(height: 18),
+          Divider(color: c.border, height: 1),
+          const SizedBox(height: 18),
+          Text('Pembaruan Versi 2.0.0 (UAS)', style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 10),
+          for (final item in _uasFeatures) _Bullet(item),
+          const SizedBox(height: 12),
+          Material(
+            color: c.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: c.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Theme(
+              data: theme.copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                leading: Icon(Icons.history_rounded, color: c.terracotta),
+                title: Text(
+                  'Riwayat Versi 1.0.0 (UTS)',
+                  style: theme.textTheme.titleMedium,
+                ),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                children: [for (final item in _utsFeatures) _Bullet(item)],
+              ),
             ),
           ),
-          const SizedBox(height: 2),
-          Text(title, style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          ...children,
+          const SizedBox(height: 20),
+          Divider(color: c.border, height: 1),
+          const SizedBox(height: 18),
+          Text('Teknologi yang Digunakan', style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 10),
+          for (final item in _techs) _Bullet(item),
         ],
       ),
     );
@@ -225,13 +147,20 @@ class _Bullet extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.culinary;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 7),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: 2, right: 8),
-            child: Icon(Icons.circle, size: 6, color: c.terracotta),
+            padding: const EdgeInsets.only(top: 7, right: 10),
+            child: Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(
+                color: c.terracotta,
+                shape: BoxShape.circle,
+              ),
+            ),
           ),
           Expanded(
             child: Text(
@@ -239,7 +168,7 @@ class _Bullet extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 color: c.textSecondary,
-                height: 1.4,
+                height: 1.45,
               ),
             ),
           ),

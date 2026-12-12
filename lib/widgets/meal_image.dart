@@ -21,13 +21,16 @@ class MealImage extends StatelessWidget {
       width: double.infinity,
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
         if (wasSynchronouslyLoaded) return child;
+        final reduceMotion = MediaQuery.disableAnimationsOf(context);
         return Stack(
           fit: StackFit.expand,
           children: [
             if (frame == null) const ShimmerBox(),
             AnimatedOpacity(
               opacity: frame == null ? 0 : 1,
-              duration: const Duration(milliseconds: 280),
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 280),
               curve: Curves.easeOut,
               child: child,
             ),

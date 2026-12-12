@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/motion_widgets.dart';
 import 'explore_screen.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
@@ -10,10 +11,11 @@ import 'shopping_list_screen.dart';
 
 /// Kerangka utama aplikasi dengan navigasi bawah bergaya "Warm Culinary Editorial".
 ///
-/// Menjaga semua halaman tetap hidup (posisi gulir dan data tidak hilang),
-/// sambil memberi transisi pudar + geser halus saat berpindah tab.
+/// Menjaga semua halaman tetap hidup agar posisi gulir dan data tidak hilang.
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, this.initialIndex = 0});
+
+  final int initialIndex;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -28,11 +30,15 @@ class _MainShellState extends State<MainShell> {
     ShoppingListScreen(),
   ];
 
-  int _index = 0;
+  late int _index = widget.initialIndex.clamp(0, _pages.length - 1);
 
   @override
   Widget build(BuildContext context) {
     final c = context.culinary;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final animDuration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 180);
+
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
@@ -40,17 +46,21 @@ class _MainShellState extends State<MainShell> {
           for (var i = 0; i < _pages.length; i++)
             IgnorePointer(
               ignoring: i != _index,
-              child: AnimatedOpacity(
-                opacity: i == _index ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                child: AnimatedSlide(
-                  offset: i == _index ? Offset.zero : const Offset(0, 0.015),
-                  duration: const Duration(milliseconds: 200),
+              child: ExcludeFocus(
+                excluding: i != _index,
+                child: AnimatedOpacity(
+                  opacity: i == _index ? 1.0 : 0.0,
+                  duration: animDuration,
                   curve: Curves.easeOutCubic,
-                  child: TickerMode(
-                    enabled: i == _index,
-                    child: _pages[i],
+                  child: AnimatedSlide(
+                    offset:
+                        i == _index ? Offset.zero : const Offset(0, 0.012),
+                    duration: animDuration,
+                    curve: Curves.easeOutCubic,
+                    child: TickerMode(
+                      enabled: i == _index,
+                      child: _pages[i],
+                    ),
                   ),
                 ),
               ),
@@ -64,7 +74,7 @@ class _MainShellState extends State<MainShell> {
           boxShadow: [
             BoxShadow(
               color: c.shadowColor,
-              blurRadius: 18,
+              blurRadius: 16,
               offset: const Offset(0, -4),
             ),
           ],
@@ -96,11 +106,13 @@ class _MainShellState extends State<MainShell> {
                   icon: _AnimatedNavBadge(
                     count: favorites,
                     color: c.terracotta,
+                    textColor: c.onTerracotta,
                     child: const Icon(Icons.favorite_border_rounded),
                   ),
                   selectedIcon: _AnimatedNavBadge(
                     count: favorites,
                     color: c.terracotta,
+                    textColor: c.onTerracotta,
                     child: const Icon(Icons.favorite_rounded),
                   ),
                   label: 'Favorit',
@@ -109,11 +121,13 @@ class _MainShellState extends State<MainShell> {
                   icon: _AnimatedNavBadge(
                     count: pending,
                     color: c.olive,
+                    textColor: c.onOlive,
                     child: const Icon(Icons.shopping_basket_outlined),
                   ),
                   selectedIcon: _AnimatedNavBadge(
                     count: pending,
                     color: c.olive,
+                    textColor: c.onOlive,
                     child: const Icon(Icons.shopping_basket_rounded),
                   ),
                   label: 'Belanja',
@@ -131,26 +145,24 @@ class _AnimatedNavBadge extends StatelessWidget {
   const _AnimatedNavBadge({
     required this.count,
     required this.color,
+    required this.textColor,
     required this.child,
   });
 
   final int count;
   final Color color;
+  final Color textColor;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Badge(
       backgroundColor: color,
-      textColor: Colors.white,
+      textColor: textColor,
       isLabelVisible: count > 0,
-      label: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        transitionBuilder: (labelChild, anim) => ScaleTransition(
-          scale: anim,
-          child: FadeTransition(opacity: anim, child: labelChild),
-        ),
-        child: Text('$count', key: ValueKey<int>(count)),
+      label: RollingNumber(
+        value: count,
+        text: '$count',
       ),
       child: child,
     );

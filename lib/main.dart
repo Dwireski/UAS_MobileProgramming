@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'screens/main_shell.dart';
 import 'screens/welcome_screen.dart';
 import 'services/notification_service.dart';
 import 'state/app_state.dart';
@@ -54,9 +53,7 @@ class DapurDuniaApp extends StatelessWidget {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: state.themeMode,
-          home: state.onboardingSeen
-              ? const MainShell()
-              : const WelcomeScreen(),
+          home: const WelcomeScreen(),
         );
       },
     );

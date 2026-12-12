@@ -23,7 +23,6 @@ class AppState extends ChangeNotifier {
   static const String _kReminderOn = 'reminder_enabled';
   static const String _kReminderHour = 'reminder_hour';
   static const String _kReminderMinute = 'reminder_minute';
-  static const String _kOnboardingSeen = 'onboarding_seen';
 
   SharedPreferences? _prefs;
   final List<Meal> _favorites = [];
@@ -32,7 +31,6 @@ class AppState extends ChangeNotifier {
   bool _reminderEnabled = false;
   int _reminderHour = 17;
   int _reminderMinute = 0;
-  bool _onboardingSeen = false;
   int _idCounter = 0;
 
   // ---------------------------------------------------------------- Getter
@@ -44,7 +42,6 @@ class AppState extends ChangeNotifier {
   bool get reminderEnabled => _reminderEnabled;
   int get reminderHour => _reminderHour;
   int get reminderMinute => _reminderMinute;
-  bool get onboardingSeen => _onboardingSeen;
 
   // ------------------------------------------------------------- Memuat data
 
@@ -66,14 +63,7 @@ class AppState extends ChangeNotifier {
     _reminderEnabled = prefs.getBool(_kReminderOn) ?? false;
     _reminderHour = prefs.getInt(_kReminderHour) ?? 17;
     _reminderMinute = prefs.getInt(_kReminderMinute) ?? 0;
-    _onboardingSeen = prefs.getBool(_kOnboardingSeen) ?? false;
     notifyListeners();
-  }
-
-  Future<void> completeOnboarding() async {
-    _onboardingSeen = true;
-    notifyListeners();
-    await _prefs?.setBool(_kOnboardingSeen, true);
   }
 
   /// Menguraikan daftar string JSON. Data yang rusak dilewati agar aplikasi

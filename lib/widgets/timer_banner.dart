@@ -18,6 +18,7 @@ class TimerBanner extends StatelessWidget {
     final timer = CookingTimerController.instance;
     final c = context.culinary;
     final theme = Theme.of(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return ListenableBuilder(
       listenable: timer,
@@ -26,10 +27,13 @@ class TimerBanner extends StatelessWidget {
         final finished = timer.isFinished;
 
         return AnimatedSize(
-          duration: const Duration(milliseconds: 260),
+          duration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 240),
           curve: Curves.easeOutCubic,
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 240),
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
             switchInCurve: Curves.easeOutCubic,
             child: idle
                 ? const SizedBox.shrink(key: ValueKey('idle'))
@@ -41,9 +45,17 @@ class TimerBanner extends StatelessWidget {
                         color: finished
                             ? theme.colorScheme.errorContainer
                             : c.blushTint,
-                        borderRadius: BorderRadius.circular(16),
-                        child: InkWell(
+                        shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: finished
+                                ? theme.colorScheme.error
+                                    .withValues(alpha: 0.35)
+                                : c.terracotta.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
                           onTap: () {
                             Navigator.of(context).push(
                               EditorialPageRoute<void>(
@@ -51,17 +63,8 @@ class TimerBanner extends StatelessWidget {
                               ),
                             );
                           },
-                          child: Container(
+                          child: Padding(
                             padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: finished
-                                    ? theme.colorScheme.error
-                                        .withValues(alpha: 0.35)
-                                    : c.terracotta.withValues(alpha: 0.22),
-                              ),
-                            ),
                             child: Row(
                               children: [
                                 SizedBox(
@@ -74,8 +77,9 @@ class TimerBanner extends StatelessWidget {
                                         tween: Tween<double>(
                                           end: finished ? 1.0 : timer.progress,
                                         ),
-                                        duration:
-                                            const Duration(milliseconds: 400),
+                                        duration: reduceMotion
+                                            ? Duration.zero
+                                            : const Duration(milliseconds: 360),
                                         builder: (context, value, _) {
                                           return CircularProgressIndicator(
                                             value: value,
@@ -107,48 +111,23 @@ class TimerBanner extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Row(
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              timer.label,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w700,
-                                                color: finished
-                                                    ? theme.colorScheme
-                                                        .onErrorContainer
-                                                    : c.textPrimary,
-                                              ),
-                                            ),
-                                          ),
-                                          if (!finished) ...[
-                                            const SizedBox(width: 6),
-                                            PulseGlow(
-                                              active: true,
-                                              minScale: 0.75,
-                                              maxScale: 1.25,
-                                              duration: const Duration(
-                                                milliseconds: 900,
-                                              ),
-                                              child: Container(
-                                                width: 7,
-                                                height: 7,
-                                                decoration: BoxDecoration(
-                                                  color: c.terracotta,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ],
+                                      Text(
+                                        timer.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: finished
+                                              ? theme.colorScheme
+                                                  .onErrorContainer
+                                              : c.textPrimary,
+                                        ),
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
                                         finished
-                                            ? 'Selesai! Ketuk untuk menutup.'
+                                            ? 'Waktu habis. Ketuk untuk menutup.'
                                             : 'Sisa ${formatDuration(timer.remaining)}',
                                         style: TextStyle(
                                           fontSize: 13,
@@ -159,15 +138,15 @@ class TimerBanner extends StatelessWidget {
                                           color: finished
                                               ? theme
                                                   .colorScheme.onErrorContainer
-                                              : c.terracotta,
+                                              : c.onBlushTint,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
                                 Container(
-                                  width: 34,
-                                  height: 34,
+                                  width: 36,
+                                  height: 36,
                                   decoration: BoxDecoration(
                                     color: c.card.withValues(alpha: 0.9),
                                     shape: BoxShape.circle,

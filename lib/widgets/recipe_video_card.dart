@@ -22,7 +22,8 @@ String? extractYoutubeVideoId(String rawUrl) {
   String? candidate;
   if (host.contains('youtu.be')) {
     candidate = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
-  } else if (host.contains('youtube.com') || host.contains('youtube-nocookie.com')) {
+  } else if (host.contains('youtube.com') ||
+      host.contains('youtube-nocookie.com')) {
     if (uri.queryParameters['v'] != null) {
       candidate = uri.queryParameters['v'];
     } else if (uri.pathSegments.length >= 2 &&
@@ -162,11 +163,12 @@ class _RecipeVideoCardState extends State<RecipeVideoCard> {
     final theme = Theme.of(context);
     final videoId = _videoId;
     final hasEmbedError = _playerError != YoutubeError.none;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Container(
       decoration: BoxDecoration(
         color: c.surfaceLow,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: c.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -231,9 +233,11 @@ class _RecipeVideoCardState extends State<RecipeVideoCard> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 240),
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
                   child: _isPlayingInApp && _controller != null
                       ? YoutubePlayer(
                           key: ValueKey('yt-player-$videoId'),
@@ -250,73 +254,81 @@ class _RecipeVideoCardState extends State<RecipeVideoCard> {
                 ),
               ),
             ),
-          if (hasEmbedError)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: c.blushTint,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: c.terracotta.withValues(alpha: 0.3)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      size: 18,
-                      color: c.terracotta,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Video ini tidak mendukung pemutaran embed. Gunakan tombol "Buka di YouTube" di bawah.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: c.textPrimary,
-                          height: 1.35,
-                        ),
+          EditorialAnimatedSize(
+            child: hasEmbedError
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: c.blushTint,
+                        borderRadius: BorderRadius.circular(12),
+                        border:
+                            Border.all(color: c.terracotta.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 18,
+                            color: c.onBlushTint,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Video ini tidak mendukung pemutaran embed. Gunakan tombol "Buka di YouTube" di bawah.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: c.onBlushTint,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
+                  )
+                : const SizedBox.shrink(),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Row(
-              children: [
-                if (videoId != null && _supportsInAppPlayer && !_isPlayingInApp)
-                  Expanded(
-                    child: PressableScale(
-                      child: FilledButton.icon(
-                        onPressed: _startInAppPlayer,
-                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                        label: const Text('Putar di App'),
-                      ),
-                    ),
-                  ),
-                if (videoId != null && _supportsInAppPlayer && !_isPlayingInApp)
-                  const SizedBox(width: 8),
-                Expanded(
-                  child: PressableScale(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor:
-                            hasEmbedError ? c.terracotta : c.card,
-                        foregroundColor:
-                            hasEmbedError ? Colors.white : c.textPrimary,
-                        side: BorderSide(
-                          color: hasEmbedError ? c.terracotta : c.border,
+            child: EditorialAnimatedSize(
+              child: Row(
+                children: [
+                  if (videoId != null &&
+                      _supportsInAppPlayer &&
+                      !_isPlayingInApp) ...[
+                    Expanded(
+                      child: PressableScale(
+                        child: FilledButton.icon(
+                          onPressed: _startInAppPlayer,
+                          icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                          label: const Text('Putar di App'),
                         ),
                       ),
-                      onPressed: _openExternalYoutube,
-                      icon: const Icon(Icons.open_in_new_rounded, size: 17),
-                      label: const Text('Buka di YouTube'),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: PressableScale(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor:
+                              hasEmbedError ? c.terracotta : c.card,
+                          foregroundColor:
+                              hasEmbedError ? c.onTerracotta : c.textPrimary,
+                          side: BorderSide(
+                            color: hasEmbedError ? c.terracotta : c.border,
+                          ),
+                        ),
+                        onPressed: _openExternalYoutube,
+                        icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                        label: const Text('Buka di YouTube'),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -360,30 +372,36 @@ class _VideoPreviewPoster extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.black.withValues(alpha: 0.12),
-                        Colors.black.withValues(alpha: 0.45),
+                        Colors.black.withValues(alpha: 0.5),
                       ],
                     ),
                   ),
                 ),
                 Center(
-                  child: Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: c.terracotta.withValues(alpha: 0.94),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.28),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.play_arrow_rounded,
-                      color: Colors.white,
-                      size: 34,
+                  child: Semantics(
+                    button: true,
+                    label: supportsInApp
+                        ? 'Putar video tutorial di aplikasi'
+                        : 'Buka video tutorial di YouTube',
+                    child: Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: c.terracotta.withValues(alpha: 0.96),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.28),
+                            blurRadius: 16,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.play_arrow_rounded,
+                        color: c.onTerracotta,
+                        size: 34,
+                      ),
                     ),
                   ),
                 ),
@@ -396,8 +414,8 @@ class _VideoPreviewPoster extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.68),
-                      borderRadius: BorderRadius.circular(999),
+                      color: Colors.black.withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

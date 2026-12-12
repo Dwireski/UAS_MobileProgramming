@@ -8,6 +8,7 @@ import '../widgets/editorial_header.dart';
 import '../widgets/error_view.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/meal_grid.dart';
+import '../widgets/motion_widgets.dart';
 import 'detail_screen.dart';
 
 enum _ExploreMode { area, ingredient }
@@ -70,7 +71,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   _ExploreMode _mode = _ExploreMode.area;
 
   late Future<List<String>> _areasFuture;
-  late final Future<List<String>> _ingredientsFuture;
+  late Future<List<String>> _ingredientsFuture;
   Future<List<Meal>>? _areaMealsFuture;
   Future<List<Meal>>? _ingredientMealsFuture;
   String? _selectedArea;
@@ -149,6 +150,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final c = context.culinary;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final switchDuration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 180);
 
     return Scaffold(
       appBar: const EditorialHeader(subtitle: 'Jelajah'),
@@ -161,21 +165,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Jelajah Kuliner Dunia',
-                  style: theme.textTheme.headlineLarge?.copyWith(fontSize: 28),
+                  'Telusuri resep berdasarkan negara asal atau bahan utama.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: c.textSecondary,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Temukan resep autentik berdasarkan negara atau bahan utama di dapur Anda.',
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Container(
                   height: 48,
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: c.surfaceContainer,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: c.border),
                   ),
                   child: Stack(
@@ -184,22 +185,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         alignment: _mode == _ExploreMode.area
                             ? Alignment.centerLeft
                             : Alignment.centerRight,
-                        duration: const Duration(milliseconds: 240),
-                        curve: Curves.easeOutCubic,
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 300),
+                        curve: CulinaryMotion.segmentCurve,
                         child: FractionallySizedBox(
                           widthFactor: 0.5,
                           heightFactor: 1,
                           child: Container(
                             decoration: BoxDecoration(
                               color: c.card,
-                              borderRadius: BorderRadius.circular(999),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: c.shadowColor,
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(color: c.border),
                             ),
                           ),
                         ),
@@ -207,7 +204,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: _ModePill(
+                            child: _ModeSegment(
                               label: 'Negara',
                               icon: Icons.public_rounded,
                               selected: _mode == _ExploreMode.area,
@@ -219,7 +216,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             ),
                           ),
                           Expanded(
-                            child: _ModePill(
+                            child: _ModeSegment(
                               label: 'Bahan',
                               icon: Icons.kitchen_outlined,
                               selected: _mode == _ExploreMode.ingredient,
@@ -244,38 +241,44 @@ class _ExploreScreenState extends State<ExploreScreen> {
               children: [
                 IgnorePointer(
                   ignoring: _mode != _ExploreMode.area,
-                  child: AnimatedOpacity(
-                    opacity: _mode == _ExploreMode.area ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
-                    child: AnimatedSlide(
-                      offset: _mode == _ExploreMode.area
-                          ? Offset.zero
-                          : const Offset(-0.03, 0),
-                      duration: const Duration(milliseconds: 180),
+                  child: ExcludeFocus(
+                    excluding: _mode != _ExploreMode.area,
+                    child: AnimatedOpacity(
+                      opacity: _mode == _ExploreMode.area ? 1.0 : 0.0,
+                      duration: switchDuration,
                       curve: Curves.easeOutCubic,
-                      child: TickerMode(
-                        enabled: _mode == _ExploreMode.area,
-                        child: _buildAreaMode(),
+                      child: AnimatedSlide(
+                        offset: _mode == _ExploreMode.area
+                            ? Offset.zero
+                            : const Offset(-0.025, 0),
+                        duration: switchDuration,
+                        curve: Curves.easeOutCubic,
+                        child: TickerMode(
+                          enabled: _mode == _ExploreMode.area,
+                          child: _buildAreaMode(),
+                        ),
                       ),
                     ),
                   ),
                 ),
                 IgnorePointer(
                   ignoring: _mode != _ExploreMode.ingredient,
-                  child: AnimatedOpacity(
-                    opacity: _mode == _ExploreMode.ingredient ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
-                    child: AnimatedSlide(
-                      offset: _mode == _ExploreMode.ingredient
-                          ? Offset.zero
-                          : const Offset(0.03, 0),
-                      duration: const Duration(milliseconds: 180),
+                  child: ExcludeFocus(
+                    excluding: _mode != _ExploreMode.ingredient,
+                    child: AnimatedOpacity(
+                      opacity: _mode == _ExploreMode.ingredient ? 1.0 : 0.0,
+                      duration: switchDuration,
                       curve: Curves.easeOutCubic,
-                      child: TickerMode(
-                        enabled: _mode == _ExploreMode.ingredient,
-                        child: _buildIngredientMode(),
+                      child: AnimatedSlide(
+                        offset: _mode == _ExploreMode.ingredient
+                            ? Offset.zero
+                            : const Offset(0.025, 0),
+                        duration: switchDuration,
+                        curve: Curves.easeOutCubic,
+                        child: TickerMode(
+                          enabled: _mode == _ExploreMode.ingredient,
+                          child: _buildIngredientMode(),
+                        ),
                       ),
                     ),
                   ),
@@ -289,7 +292,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildAreaMode() {
-    final c = context.culinary;
     return FutureBuilder<List<String>>(
       future: _areasFuture,
       builder: (context, snapshot) {
@@ -304,7 +306,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
         }
         final areas = snapshot.data ?? const <String>[];
         if (areas.isEmpty) {
-          return const Center(child: Text('Daftar negara tidak tersedia.'));
+          return ErrorView(
+            message: 'Daftar negara belum berhasil dimuat dari server.',
+            onRetry: _reloadAreas,
+          );
         }
         return Column(
           children: [
@@ -327,71 +332,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
             if (_selectedArea != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [c.olive, c.terracottaDeep],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.travel_explore_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'SOROTAN KULINER',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.9,
-                                color: c.turmericTint,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 220),
-                              transitionBuilder: (child, anim) =>
-                                  FadeTransition(
-                                opacity: anim,
-                                child: child,
-                              ),
-                              child: Align(
-                                key: ValueKey<String>(_selectedArea!),
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  'Resep Autentik $_selectedArea',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(color: Colors.white),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Masakan $_selectedArea',
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),
               ),
@@ -399,7 +345,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
               child: _buildResults(
                 _areaMealsFuture,
                 heroPrefix: 'explore-area',
-                emptyMessage: 'Belum ada resep dari negara ini.',
+                emptyMessage:
+                    'Belum ada resep dari $_selectedArea. Pilih negara lain di atas.',
                 onRetry: () {
                   final area = _selectedArea;
                   if (area != null) _selectArea(area);
@@ -423,43 +370,82 @@ class _ExploreScreenState extends State<ExploreScreen> {
             future: _ingredientsFuture,
             builder: (context, snapshot) {
               final names = snapshot.data ?? const <String>[];
-              return Autocomplete<String>(
-                optionsBuilder: (TextEditingValue value) {
-                  final query = value.text.trim().toLowerCase();
-                  if (query.isEmpty) return const Iterable<String>.empty();
-                  return names
-                      .where((name) => name.toLowerCase().contains(query))
-                      .take(8);
-                },
-                onSelected: _searchIngredient,
-                fieldViewBuilder: (context, controller, focusNode, onSubmit) {
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: c.surfaceLow,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: c.border),
-                    ),
-                    child: TextField(
-                      controller: controller,
-                      focusNode: focusNode,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: _searchIngredient,
-                      decoration: InputDecoration(
-                        hintText: 'Cari bahan, misalnya chicken',
-                        hintStyle: TextStyle(color: c.textMuted, fontSize: 14),
-                        prefixIcon: Icon(
-                          Icons.kitchen_outlined,
-                          color: c.terracotta,
+              final isLoading =
+                  snapshot.connectionState == ConnectionState.waiting;
+              final hasSuggestionError = snapshot.hasError;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Autocomplete<String>(
+                    optionsBuilder: (TextEditingValue value) {
+                      final query = value.text.trim().toLowerCase();
+                      if (query.isEmpty) return const Iterable<String>.empty();
+                      return names
+                          .where((name) => name.toLowerCase().contains(query))
+                          .take(8);
+                    },
+                    onSelected: _searchIngredient,
+                    fieldViewBuilder:
+                        (context, controller, focusNode, onSubmit) {
+                      return TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: _searchIngredient,
+                        decoration: InputDecoration(
+                          hintText: 'Cari bahan, misalnya chicken',
+                          prefixIcon: Icon(
+                            Icons.kitchen_outlined,
+                            color: c.terracotta,
+                          ),
+                          suffixIcon: isLoading
+                              ? Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: c.terracotta,
+                                    ),
+                                  ),
+                                )
+                              : null,
                         ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                      ),
-                    ),
-                  );
-                },
+                      );
+                    },
+                  ),
+                  EditorialAnimatedSize(
+                    child: hasSuggestionError
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Saran bahan otomatis tidak tersedia. Anda tetap bisa mengetik langsung.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: c.textMuted,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _ingredientsFuture =
+                                          _service.fetchIngredientNames();
+                                    });
+                                  },
+                                  child: const Text('Muat ulang'),
+                                ),
+                              ],
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
               );
             },
           ),
@@ -487,15 +473,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ),
         const SizedBox(height: 6),
         Expanded(
-          child: _ingredientMealsFuture == null
-              ? const _IngredientHint()
-              : _buildResults(
-                  _ingredientMealsFuture,
-                  heroPrefix: 'explore-ingredient',
-                  emptyMessage:
-                      'Tidak ada resep dengan bahan "$_ingredientQuery".',
-                  onRetry: () => _searchIngredient(_ingredientQuery),
-                ),
+          child: EditorialSwitcher(
+            child: _ingredientMealsFuture == null
+                ? const _IngredientHint(key: ValueKey('ingredient-hint'))
+                : _buildResults(
+                    _ingredientMealsFuture,
+                    heroPrefix: 'explore-ingredient',
+                    emptyMessage:
+                        'Tidak ada resep dengan bahan "$_ingredientQuery". Pilih bahan lain di atas atau ketik nama bahan dalam bahasa Inggris.',
+                    onRetry: () => _searchIngredient(_ingredientQuery),
+                  ),
+          ),
         ),
       ],
     );
@@ -512,61 +500,83 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return FutureBuilder<List<Meal>>(
       future: future,
       builder: (context, snapshot) {
+        final Widget content;
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingView(message: 'Memuat resep...');
-        }
-        if (snapshot.hasError) {
-          return ErrorView(
+          content = const LoadingView(
+            key: ValueKey('results-loading'),
+            message: 'Memuat resep...',
+          );
+        } else if (snapshot.hasError) {
+          content = ErrorView(
+            key: const ValueKey('results-error'),
             message: _messageFrom(snapshot.error),
             onRetry: onRetry,
           );
-        }
-        final meals = snapshot.data ?? const <Meal>[];
-        if (meals.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                emptyMessage,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: c.textSecondary),
-              ),
-            ),
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 2),
-              child: Text(
-                '${meals.length} resep ditemukan',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: c.terracotta,
+        } else {
+          final meals = snapshot.data ?? const <Meal>[];
+          if (meals.isEmpty) {
+            content = Center(
+              key: ValueKey('results-empty-$emptyMessage'),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.search_off_rounded,
+                      size: 40,
+                      color: c.textMuted,
                     ),
-              ),
-            ),
-            Expanded(
-              child: MealGrid(
-                meals: meals,
-                heroPrefix: heroPrefix,
-                onMealTap: (meal) => openMealDetail(
-                  context,
-                  _service,
-                  meal,
-                  heroTag: '$heroPrefix-${meal.id}',
+                    const SizedBox(height: 10),
+                    Text(
+                      emptyMessage,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: c.textSecondary, height: 1.45),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
-        );
+            );
+          } else {
+            content = Column(
+              key: ValueKey<String>(
+                '$heroPrefix-${meals.length}-${meals.first.id}',
+              ),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 2),
+                  child: Text(
+                    '${meals.length} resep ditemukan',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: c.terracotta,
+                        ),
+                  ),
+                ),
+                Expanded(
+                  child: MealGrid(
+                    meals: meals,
+                    heroPrefix: heroPrefix,
+                    onMealTap: (meal) => openMealDetail(
+                      context,
+                      _service,
+                      meal,
+                      heroTag: '$heroPrefix-${meal.id}',
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
+        }
+        return EditorialSwitcher(child: content);
       },
     );
   }
 }
 
-class _ModePill extends StatelessWidget {
-  const _ModePill({
+class _ModeSegment extends StatelessWidget {
+  const _ModeSegment({
     required this.label,
     required this.icon,
     required this.selected,
@@ -581,33 +591,42 @@ class _ModePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.culinary;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Center(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedScale(
-              scale: selected ? 1.08 : 1.0,
-              duration: const Duration(milliseconds: 180),
-              child: Icon(
-                icon,
-                size: 18,
-                color: selected ? c.terracotta : c.textSecondary,
-              ),
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final duration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 180);
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Telusuri berdasarkan $label',
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(9),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Center(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  color: selected ? c.terracotta : c.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                AnimatedDefaultTextStyle(
+                  duration: duration,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: selected ? c.textPrimary : c.textSecondary,
+                  ),
+                  child: Text(label),
+                ),
+              ],
             ),
-            const SizedBox(width: 6),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 180),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                color: selected ? c.textPrimary : c.textSecondary,
-              ),
-              child: Text(label),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -615,7 +634,7 @@ class _ModePill extends StatelessWidget {
 }
 
 class _IngredientHint extends StatelessWidget {
-  const _IngredientHint();
+  const _IngredientHint({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -636,7 +655,7 @@ class _IngredientHint extends StatelessWidget {
               child: Icon(
                 Icons.kitchen_outlined,
                 size: 36,
-                color: c.olive,
+                color: c.onOliveTint,
               ),
             ),
             const SizedBox(height: 14),

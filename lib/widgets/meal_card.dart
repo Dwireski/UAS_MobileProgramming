@@ -6,8 +6,8 @@ import '../theme/app_theme.dart';
 import 'meal_image.dart';
 import 'motion_widgets.dart';
 
-/// Kartu resep bergaya "Warm Culinary Editorial" dengan efek tekan taktil,
-/// transisi Hero foto hidangan, dan tombol favorit membal.
+/// Kartu resep datar di atas permukaan kertas hangat dengan border tipis,
+/// transisi Hero foto hidangan, dan tombol favorit 44x44px.
 class MealCard extends StatelessWidget {
   const MealCard({
     super.key,
@@ -28,97 +28,87 @@ class MealCard extends StatelessWidget {
     final category = meal.category;
     final subtitle = [category, area].whereType<String>().join(' • ');
 
-    Widget image = MealImage(url: meal.thumbnail);
-    if (heroTag != null) {
-      image = Hero(tag: heroTag!, child: image);
-    }
+    final image = MealHero(
+      tag: heroTag,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      child: MealImage(url: meal.thumbnail),
+    );
 
-    final card = Container(
-      decoration: BoxDecoration(
-        color: c.card,
+    final card = Material(
+      color: c.card,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.border),
-        boxShadow: [
-          BoxShadow(
-            color: c.shadowColor,
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        side: BorderSide(color: c.border),
       ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    image,
-                    if (area != null)
-                      Positioned(
-                        left: 8,
-                        bottom: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.62),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            area,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  image,
+                  if (area != null)
+                    Positioned(
+                      left: 8,
+                      bottom: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          area,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      meal.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontSize: 15,
-                        height: 1.25,
                       ),
                     ),
-                    if (subtitle.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: c.textMuted,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    meal.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontSize: 15,
+                      height: 1.25,
+                    ),
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: c.textMuted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -129,8 +119,8 @@ class MealCard extends StatelessWidget {
         children: [
           card,
           Positioned(
-            top: 10,
-            right: 10,
+            top: 4,
+            right: 4,
             child: ListenableBuilder(
               listenable: AppState.instance,
               builder: (context, _) {

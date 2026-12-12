@@ -1,20 +1,75 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 
+/// Kurva pegas berbasis simulasi fisika [SpringSimulation] untuk gerakan
+/// editorial yang responsif tanpa pantulan berlebihan.
+class SpringCurve extends Curve {
+  const SpringCurve({
+    required this.description,
+    this.durationSeconds = 0.36,
+  }) : assert(durationSeconds > 0);
+
+  final SpringDescription description;
+  final double durationSeconds;
+
+  @override
+  double transformInternal(double t) {
+    final simulation = SpringSimulation(description, 0.0, 1.0, 0.0);
+    final endValue = simulation.x(durationSeconds);
+    if (endValue == 0) return t;
+    return simulation.x(t * durationSeconds) / endValue;
+  }
+}
+
+/// Konstanta kurva dan parameter pegas terpusat untuk dial `MOTION 1`.
+abstract final class CulinaryMotion {
+  /// Pegas taktil dengan sedikit ayunan halus (~2.6%) untuk skala tombol & ikon.
+  static const SpringDescription tactileSpring = SpringDescription(
+    mass: 1.0,
+    stiffness: 420,
+    damping: 31,
+  );
+
+  /// Pegas teredam kritis (tanpa overshoot) untuk segmen, ukuran, dan tata letak.
+  static const SpringDescription segmentSpring = SpringDescription(
+    mass: 1.0,
+    stiffness: 460,
+    damping: 43,
+  );
+
+  static const Tolerance scaleTolerance = Tolerance(
+    distance: 0.001,
+    velocity: 0.01,
+  );
+
+  static const Curve tactileCurve = SpringCurve(
+    description: tactileSpring,
+    durationSeconds: 0.42,
+  );
+
+  static const Curve segmentCurve = SpringCurve(
+    description: segmentSpring,
+    durationSeconds: 0.36,
+  );
+}
+
 /// Transisi rute halus (fade + sedikit geser vertikal) agar animasi [Hero]
-/// terasa lembut dan selaras dengan gaya Warm Culinary Editorial.
+/// selaras dengan gaya Warm Culinary Editorial dan menghormati pengaturan
+/// pengurangan gerak perangkat.
 class EditorialPageRoute<T> extends PageRouteBuilder<T> {
   EditorialPageRoute({required WidgetBuilder builder})
       : super(
-          transitionDuration: const Duration(milliseconds: 320),
-          reverseTransitionDuration: const Duration(milliseconds: 260),
+          transitionDuration: const Duration(milliseconds: 280),
+          reverseTransitionDuration: const Duration(milliseconds: 220),
           pageBuilder: (context, animation, secondaryAnimation) =>
               builder(context),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            if (MediaQuery.disableAnimationsOf(context)) {
+              return child;
+            }
             final curved = CurvedAnimation(
               parent: animation,
               curve: Curves.easeOutCubic,
@@ -24,7 +79,7 @@ class EditorialPageRoute<T> extends PageRouteBuilder<T> {
               opacity: curved,
               child: SlideTransition(
                 position: Tween<Offset>(
-                  begin: const Offset(0, 0.03),
+                  begin: const Offset(0, 0.025),
                   end: Offset.zero,
                 ).animate(curved),
                 child: child,
@@ -34,8 +89,97 @@ class EditorialPageRoute<T> extends PageRouteBuilder<T> {
         );
 }
 
-/// Efek tekan taktil (mengecil halus saat disentuh jari) tanpa mengganggu
-/// arena gestur [InkWell] atau pengguliran daftar.
+/// Pembungkus [Hero] untuk foto hidangan yang menginterpolasi [borderRadius]
+/// secara halus saat berpindah rute dan menghormati pengurangan gerak.
+class MealHero extends StatelessWidget {
+  const MealHero({
+    super.key,
+    required this.tag,
+    required this.borderRadius,
+    required this.child,
+  });
+
+  final String? tag;
+  final BorderRadius borderRadius;
+  final Widget child;
+
+  static _HeroClipFrame? _extractClip(BuildContext heroContext) {
+    final widget = heroContext.widget;
+    if (widget is Hero && widget.child is _HeroClipFrame) {
+      return widget.child as _HeroClipFrame;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final framed = _HeroClipFrame(borderRadius: borderRadius, child: child);
+    final heroTag = tag;
+    if (heroTag == null) return framed;
+
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return HeroMode(
+      enabled: !reduceMotion,
+      child: Hero(
+        tag: heroTag,
+        curve: Curves.easeOutCubic,
+        createRectTween: (begin, end) =>
+            MaterialRectArcTween(begin: begin, end: end),
+        flightShuttleBuilder: (
+          flightContext,
+          animation,
+          flightDirection,
+          fromHeroContext,
+          toHeroContext,
+        ) {
+          final fromClip = _extractClip(fromHeroContext);
+          final toClip = _extractClip(toHeroContext);
+          final fromRadius = fromClip?.borderRadius ?? borderRadius;
+          final toRadius = toClip?.borderRadius ?? borderRadius;
+          final bottomRadius = flightDirection == HeroFlightDirection.push
+              ? fromRadius
+              : toRadius;
+          final topRadius = flightDirection == HeroFlightDirection.push
+              ? toRadius
+              : fromRadius;
+          final shuttleChild = (toClip ?? fromClip)?.child ?? child;
+
+          return AnimatedBuilder(
+            animation: animation,
+            builder: (context, _) {
+              final radius = BorderRadius.lerp(
+                    bottomRadius,
+                    topRadius,
+                    animation.value.clamp(0.0, 1.0),
+                  ) ??
+                  borderRadius;
+              return ClipRRect(
+                borderRadius: radius,
+                child: shuttleChild,
+              );
+            },
+          );
+        },
+        child: framed,
+      ),
+    );
+  }
+}
+
+class _HeroClipFrame extends StatelessWidget {
+  const _HeroClipFrame({required this.borderRadius, required this.child});
+
+  final BorderRadius borderRadius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(borderRadius: borderRadius, child: child);
+  }
+}
+
+/// Efek tekan taktil dengan pelepasan pegas halus tanpa mengganggu arena gestur
+/// [InkWell] atau pengguliran daftar.
 class PressableScale extends StatefulWidget {
   const PressableScale({
     super.key,
@@ -52,116 +196,234 @@ class PressableScale extends StatefulWidget {
   State<PressableScale> createState() => _PressableScaleState();
 }
 
-class _PressableScaleState extends State<PressableScale> {
-  bool _pressed = false;
-  Offset? _downPos;
-
-  void _setPressed(bool value) {
-    if (_pressed == value) return;
-    setState(() => _pressed = value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: (event) {
-        _downPos = event.position;
-        _setPressed(true);
-      },
-      onPointerMove: (event) {
-        final start = _downPos;
-        if (start != null && (event.position - start).distance > 12) {
-          _setPressed(false);
-        }
-      },
-      onPointerUp: (_) {
-        _downPos = null;
-        _setPressed(false);
-      },
-      onPointerCancel: (_) {
-        _downPos = null;
-        _setPressed(false);
-      },
-      child: AnimatedScale(
-        scale: _pressed ? widget.pressedScale : 1.0,
-        duration: widget.duration,
-        curve: Curves.easeOutCubic,
-        child: widget.child,
-      ),
-    );
-  }
-}
-
-/// Animasi masuk bertahap (fade + geser lembut ke atas) untuk kartu atau blok.
-class StaggeredEntrance extends StatefulWidget {
-  const StaggeredEntrance({
-    super.key,
-    required this.child,
-    this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 340),
-    this.offsetY = 0.05,
-  });
-
-  final Widget child;
-  final Duration delay;
-  final Duration duration;
-  final double offsetY;
-
-  @override
-  State<StaggeredEntrance> createState() => _StaggeredEntranceState();
-}
-
-class _StaggeredEntranceState extends State<StaggeredEntrance>
+class _PressableScaleState extends State<PressableScale>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _opacity;
-  late final Animation<Offset> _slide;
-  Timer? _timer;
+  bool _pressed = false;
+  Offset? _downPos;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration);
-    final curved = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-    );
-    _opacity = curved;
-    _slide = Tween<Offset>(
-      begin: Offset(0, widget.offsetY),
-      end: Offset.zero,
-    ).animate(curved);
+    _controller = AnimationController.unbounded(vsync: this, value: 1.0);
+  }
 
-    if (widget.delay == Duration.zero) {
-      _controller.forward();
-    } else {
-      _timer = Timer(widget.delay, () {
-        if (mounted) _controller.forward();
-      });
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pressed = false;
+      _downPos = null;
+      _controller.value = 1.0;
     }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
+  void _press() {
+    if (_pressed) return;
+    _pressed = true;
+    _controller.animateTo(
+      widget.pressedScale,
+      duration: widget.duration,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _release() {
+    if (!_pressed && _controller.value == 1.0) return;
+    _pressed = false;
+    _controller.animateWith(
+      SpringSimulation(
+        CulinaryMotion.tactileSpring,
+        _controller.value,
+        1.0,
+        0.0,
+        tolerance: CulinaryMotion.scaleTolerance,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _opacity,
-      child: SlideTransition(
-        position: _slide,
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) {
+        _downPos = event.position;
+        _press();
+      },
+      onPointerMove: (event) {
+        final start = _downPos;
+        if (start != null && (event.position - start).distance > 12) {
+          _release();
+        }
+      },
+      onPointerUp: (_) {
+        _downPos = null;
+        _release();
+      },
+      onPointerCancel: (_) {
+        _downPos = null;
+        _release();
+      },
+      child: ScaleTransition(
+        scale: _controller,
         child: widget.child,
       ),
     );
   }
 }
 
-/// Tombol favorit bulat dengan animasi membal dan umpan balik haptik ringan.
+/// Teks counter atau angka preset yang bergulir vertikal searah perubahan
+/// [value], dan langsung menampilkan nilai akhir saat pengurangan gerak aktif.
+class RollingNumber extends StatefulWidget {
+  const RollingNumber({
+    super.key,
+    required this.value,
+    required this.text,
+    this.style,
+    this.textAlign,
+    this.alignment = Alignment.center,
+    this.duration = const Duration(milliseconds: 190),
+  });
+
+  final int value;
+  final String text;
+  final TextStyle? style;
+  final TextAlign? textAlign;
+  final AlignmentGeometry alignment;
+  final Duration duration;
+
+  @override
+  State<RollingNumber> createState() => _RollingNumberState();
+}
+
+class _RollingNumberState extends State<RollingNumber> {
+  int _direction = 1;
+
+  @override
+  void didUpdateWidget(covariant RollingNumber oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != oldWidget.value) {
+      _direction = widget.value >= oldWidget.value ? 1 : -1;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final baseStyle = widget.style ?? DefaultTextStyle.of(context).style;
+    final features = <FontFeature>[
+      ...?baseStyle.fontFeatures,
+      const FontFeature.tabularFigures(),
+    ];
+    final effectiveStyle = baseStyle.copyWith(fontFeatures: features);
+
+    return ClipRect(
+      child: AnimatedSwitcher(
+        duration: reduceMotion ? Duration.zero : widget.duration,
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        layoutBuilder: (currentChild, previousChildren) => Stack(
+          alignment: widget.alignment,
+          children: [
+            ...previousChildren,
+            if (currentChild != null) currentChild,
+          ],
+        ),
+        transitionBuilder: (child, animation) {
+          if (reduceMotion) return child;
+          final isIncoming = child.key == ValueKey<int>(widget.value);
+          final beginOffset = isIncoming
+              ? Offset(0, _direction * 0.55)
+              : Offset(0, -_direction * 0.55);
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: beginOffset,
+              end: Offset.zero,
+            ).animate(animation),
+            child: FadeTransition(opacity: animation, child: child),
+          );
+        },
+        child: Text(
+          widget.text,
+          key: ValueKey<int>(widget.value),
+          textAlign: widget.textAlign,
+          style: effectiveStyle,
+        ),
+      ),
+    );
+  }
+}
+
+/// Pembungkus [AnimatedSize] yang memakai kurva pegas teredam dan otomatis
+/// menonaktifkan transisi saat pengurangan gerak aktif.
+class EditorialAnimatedSize extends StatelessWidget {
+  const EditorialAnimatedSize({
+    super.key,
+    required this.child,
+    this.duration = const Duration(milliseconds: 220),
+    this.alignment = Alignment.topCenter,
+  });
+
+  final Widget child;
+  final Duration duration;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSize(
+      duration: reduceMotion ? Duration.zero : duration,
+      curve: CulinaryMotion.segmentCurve,
+      alignment: alignment,
+      clipBehavior: Clip.hardEdge,
+      child: child,
+    );
+  }
+}
+
+/// Pembungkus [AnimatedSwitcher] dengan perataan atas agar pergantian konten
+/// dengan tinggi berbeda tidak melompat ke tengah.
+class EditorialSwitcher extends StatelessWidget {
+  const EditorialSwitcher({
+    super.key,
+    required this.child,
+    this.duration = const Duration(milliseconds: 220),
+    this.alignment = Alignment.topCenter,
+  });
+
+  final Widget child;
+  final Duration duration;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSwitcher(
+      duration: reduceMotion ? Duration.zero : duration,
+      switchInCurve: CulinaryMotion.segmentCurve,
+      switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: alignment,
+        children: [
+          ...previousChildren,
+          if (currentChild != null) currentChild,
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Tombol favorit bulat dengan area sentuh minimal 44x44px dan umpan balik haptik.
 class AnimatedFavoriteButton extends StatelessWidget {
   const AnimatedFavoriteButton({
     super.key,
@@ -170,7 +432,7 @@ class AnimatedFavoriteButton extends StatelessWidget {
     this.iconSize = 18,
     this.padding = 7,
     this.elevation = 1,
-    this.backgroundAlpha = 0.9,
+    this.backgroundAlpha = 0.92,
   });
 
   final bool isFavorite;
@@ -183,35 +445,56 @@ class AnimatedFavoriteButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.culinary;
-    return PressableScale(
-      pressedScale: 0.88,
-      child: Material(
-        color: c.card.withValues(alpha: backgroundAlpha),
-        shape: const CircleBorder(),
-        elevation: elevation,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () {
-            HapticFeedback.lightImpact();
-            onTap();
-          },
-          child: Padding(
-            padding: EdgeInsets.all(padding),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              switchInCurve: Curves.elasticOut,
-              switchOutCurve: Curves.easeIn,
-              transitionBuilder: (child, anim) => ScaleTransition(
-                scale: anim,
-                child: child,
-              ),
-              child: Icon(
-                isFavorite
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                key: ValueKey<bool>(isFavorite),
-                size: iconSize,
-                color: isFavorite ? const Color(0xFFBA1A1A) : c.textPrimary,
+    final scheme = Theme.of(context).colorScheme;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final label = isFavorite ? 'Hapus dari favorit' : 'Simpan ke favorit';
+
+    return Semantics(
+      button: true,
+      toggled: isFavorite,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: PressableScale(
+          pressedScale: 0.9,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              onTap();
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              child: Center(
+                child: Material(
+                  color: c.card.withValues(alpha: backgroundAlpha),
+                  shape: CircleBorder(
+                    side: BorderSide(color: c.border.withValues(alpha: 0.8)),
+                  ),
+                  elevation: elevation,
+                  child: Padding(
+                    padding: EdgeInsets.all(padding),
+                    child: AnimatedSwitcher(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 260),
+                      switchInCurve: CulinaryMotion.tactileCurve,
+                      switchOutCurve: Curves.easeIn,
+                      transitionBuilder: (child, anim) => ScaleTransition(
+                        scale: anim,
+                        child: child,
+                      ),
+                      child: Icon(
+                        isFavorite
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        key: ValueKey<bool>(isFavorite),
+                        size: iconSize,
+                        color: isFavorite ? scheme.error : c.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -248,7 +531,17 @@ class _ShimmerBoxState extends State<ShimmerBox>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1350),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override
@@ -260,6 +553,17 @@ class _ShimmerBoxState extends State<ShimmerBox>
   @override
   Widget build(BuildContext context) {
     final c = context.culinary;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: c.surfaceContainer,
+          borderRadius: BorderRadius.circular(widget.borderRadius),
+        ),
+      );
+    }
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
@@ -282,69 +586,5 @@ class _ShimmerBoxState extends State<ShimmerBox>
         );
       },
     );
-  }
-}
-
-/// Efek denyut halus ketika [active] bernilai true (misalnya saat timer aktif).
-class PulseGlow extends StatefulWidget {
-  const PulseGlow({
-    super.key,
-    required this.active,
-    required this.child,
-    this.minScale = 0.94,
-    this.maxScale = 1.04,
-    this.duration = const Duration(milliseconds: 1400),
-  });
-
-  final bool active;
-  final Widget child;
-  final double minScale;
-  final double maxScale;
-  final Duration duration;
-
-  @override
-  State<PulseGlow> createState() => _PulseGlowState();
-}
-
-class _PulseGlowState extends State<PulseGlow>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _scale;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration);
-    _scale = Tween<double>(
-      begin: widget.minScale,
-      end: widget.maxScale,
-    ).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-    if (widget.active) _controller.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(covariant PulseGlow oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.active != oldWidget.active) {
-      if (widget.active) {
-        _controller.repeat(reverse: true);
-      } else {
-        _controller.animateTo(0.5, duration: const Duration(milliseconds: 200));
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.active) return widget.child;
-    return ScaleTransition(scale: _scale, child: widget.child);
   }
 }

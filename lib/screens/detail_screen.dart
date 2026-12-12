@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,8 +16,8 @@ import 'shopping_list_screen.dart';
 import 'timer_screen.dart';
 
 /// Halaman detail resep bergaya "Warm Culinary Editorial":
-/// foto hidangan dengan transisi Hero, metadata asli TheMealDB, daftar bahan
-/// dengan pop-up seleksi belanja, langkah memasak interaktif, dan tautan video.
+/// foto hidangan dengan transisi Hero, daftar bahan dengan pop-up seleksi
+/// belanja, langkah memasak interaktif, dan tautan video.
 class DetailScreen extends StatefulWidget {
   const DetailScreen({
     super.key,
@@ -115,59 +117,14 @@ class _MealHeroBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.culinary;
-    Widget image = MealImage(url: meal.thumbnail);
-    if (heroTag != null) {
-      image = Hero(tag: heroTag!, child: image);
-    }
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: AspectRatio(
-          aspectRatio: 16 / 10,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              image,
-              if (meal.area != null)
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.card.withValues(alpha: 0.92),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.public_rounded,
-                          size: 13,
-                          color: c.terracotta,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          meal.area!.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.6,
-                            color: c.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
+      child: AspectRatio(
+        aspectRatio: 16 / 10,
+        child: MealHero(
+          tag: heroTag,
+          borderRadius: BorderRadius.circular(18),
+          child: MealImage(url: meal.thumbnail),
         ),
       ),
     );
@@ -214,6 +171,9 @@ class _MealDetailViewState extends State<_MealDetailView> {
     final theme = Theme.of(context);
     final steps = _steps;
     final youtube = meal.youtubeUrl;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final stepAnimDuration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 200);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 36),
@@ -253,41 +213,6 @@ class _MealDetailViewState extends State<_MealDetailView> {
                     ),
                   for (final tag in meal.tags) Chip(label: Text(tag)),
                 ],
-              ),
-              const SizedBox(height: 16),
-              // Strip Ringkasan Metadata Asli TheMealDB
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                decoration: BoxDecoration(
-                  color: c.surfaceLow,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: c.border),
-                ),
-                child: Row(
-                  children: [
-                    _StatCell(
-                      icon: Icons.egg_alt_outlined,
-                      iconColor: c.terracotta,
-                      value: '${meal.ingredients.length}',
-                      label: 'Bahan',
-                    ),
-                    _StatDivider(color: c.border),
-                    _StatCell(
-                      icon: Icons.format_list_numbered_rounded,
-                      iconColor: c.olive,
-                      value: '${steps.length}',
-                      label: 'Langkah',
-                    ),
-                    _StatDivider(color: c.border),
-                    _StatCell(
-                      icon: Icons.play_circle_outline_rounded,
-                      iconColor: c.turmeric,
-                      value: youtube != null ? 'Ada' : '-',
-                      label: 'Video',
-                    ),
-                  ],
-                ),
               ),
               const SizedBox(height: 16),
               _ActionRow(meal: meal),
@@ -337,7 +262,7 @@ class _MealDetailViewState extends State<_MealDetailView> {
                                 child: Icon(
                                   Icons.check_rounded,
                                   size: 14,
-                                  color: c.olive,
+                                  color: c.onOliveTint,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -376,7 +301,7 @@ class _MealDetailViewState extends State<_MealDetailView> {
                   Text('Cara Memasak', style: theme.textTheme.headlineMedium),
                   if (steps.isNotEmpty)
                     AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
+                      duration: stepAnimDuration,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 4,
@@ -385,22 +310,19 @@ class _MealDetailViewState extends State<_MealDetailView> {
                         color: _completedSteps.length == steps.length
                             ? c.olive
                             : c.oliveTint,
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
-                        child: Text(
-                          _completedSteps.isEmpty
-                              ? '${steps.length} Langkah'
-                              : '${_completedSteps.length}/${steps.length} Selesai',
-                          key: ValueKey<int>(_completedSteps.length),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: _completedSteps.length == steps.length
-                                ? Colors.white
-                                : c.olive,
-                          ),
+                      child: RollingNumber(
+                        value: _completedSteps.length,
+                        text: _completedSteps.isEmpty
+                            ? '${steps.length} Langkah'
+                            : '${_completedSteps.length}/${steps.length} Selesai',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: _completedSteps.length == steps.length
+                              ? c.onOlive
+                              : c.onOliveTint,
                         ),
                       ),
                     ),
@@ -425,11 +347,12 @@ class _MealDetailViewState extends State<_MealDetailView> {
                       child: Material(
                         color: Colors.transparent,
                         borderRadius: BorderRadius.circular(16),
+                        clipBehavior: Clip.antiAlias,
                         child: InkWell(
                           borderRadius: BorderRadius.circular(16),
                           onTap: () => _toggleStep(i),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
+                            duration: stepAnimDuration,
                             curve: Curves.easeOutCubic,
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
@@ -439,7 +362,7 @@ class _MealDetailViewState extends State<_MealDetailView> {
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: _completedSteps.contains(i)
-                                    ? c.olive.withValues(alpha: 0.45)
+                                    ? c.olive.withValues(alpha: 0.5)
                                     : c.border,
                               ),
                             ),
@@ -447,7 +370,7 @@ class _MealDetailViewState extends State<_MealDetailView> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 AnimatedContainer(
-                                  duration: const Duration(milliseconds: 220),
+                                  duration: stepAnimDuration,
                                   width: 28,
                                   height: 28,
                                   alignment: Alignment.center,
@@ -458,26 +381,26 @@ class _MealDetailViewState extends State<_MealDetailView> {
                                     shape: BoxShape.circle,
                                   ),
                                   child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 200),
+                                    duration: stepAnimDuration,
                                     transitionBuilder: (child, anim) =>
                                         ScaleTransition(
                                       scale: anim,
                                       child: child,
                                     ),
                                     child: _completedSteps.contains(i)
-                                        ? const Icon(
+                                        ? Icon(
                                             Icons.check_rounded,
-                                            key: ValueKey('done'),
+                                            key: const ValueKey('done'),
                                             size: 16,
-                                            color: Colors.white,
+                                            color: c.onOlive,
                                           )
                                         : Text(
                                             '${i + 1}',
                                             key: ValueKey('step-$i'),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w800,
-                                              color: Colors.white,
+                                              color: c.onTerracotta,
                                             ),
                                           ),
                                   ),
@@ -485,9 +408,9 @@ class _MealDetailViewState extends State<_MealDetailView> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: AnimatedOpacity(
-                                    duration: const Duration(milliseconds: 200),
+                                    duration: stepAnimDuration,
                                     opacity:
-                                        _completedSteps.contains(i) ? 0.65 : 1,
+                                        _completedSteps.contains(i) ? 0.72 : 1,
                                     child: Text(
                                       steps[i],
                                       style:
@@ -519,57 +442,6 @@ class _MealDetailViewState extends State<_MealDetailView> {
   }
 }
 
-class _StatCell extends StatelessWidget {
-  const _StatCell({
-    required this.icon,
-    required this.iconColor,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.culinary;
-    return Expanded(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18, color: iconColor),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: c.textPrimary,
-            ),
-          ),
-          Text(
-            label,
-            style: TextStyle(fontSize: 11, color: c.textMuted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatDivider extends StatelessWidget {
-  const _StatDivider({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(width: 1, height: 34, color: color);
-  }
-}
-
 /// Membuka halaman detail resep berdasarkan id dengan transisi Hero opsional.
 void openMealDetail(
   BuildContext context,
@@ -595,33 +467,11 @@ class _ActionRow extends StatelessWidget {
 
   final Meal meal;
 
-  Future<void> _addToShoppingDirect(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-    final added = await AppState.instance.addIngredientsFromMeal(meal);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          added == 0
-              ? 'Semua bahan sudah ada di daftar belanja.'
-              : '$added bahan ditambahkan ke daftar belanja.',
-        ),
-        action: SnackBarAction(
-          label: 'Lihat',
-          onPressed: () => navigator.push(
-            MaterialPageRoute<void>(
-              builder: (_) => const ShoppingListScreen(),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = AppState.instance;
     final c = context.culinary;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -634,7 +484,7 @@ class _ActionRow extends StatelessWidget {
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   backgroundColor: fav ? c.blushTint : c.card,
-                  foregroundColor: fav ? c.terracotta : c.textPrimary,
+                  foregroundColor: fav ? c.onBlushTint : c.textPrimary,
                   side: BorderSide(
                     color: fav ? c.terracotta : c.border,
                   ),
@@ -644,8 +494,10 @@ class _ActionRow extends StatelessWidget {
                   state.toggleFavorite(meal);
                 },
                 icon: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 240),
-                  switchInCurve: Curves.elasticOut,
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 260),
+                  switchInCurve: CulinaryMotion.tactileCurve,
                   transitionBuilder: (child, anim) => ScaleTransition(
                     scale: anim,
                     child: child,
@@ -663,22 +515,13 @@ class _ActionRow extends StatelessWidget {
             );
           },
         ),
-        PressableScale(
-          child: FilledButton.icon(
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              _addToShoppingDirect(context);
-            },
-            icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
-            label: const Text('Belanja'),
-          ),
-        ),
+        _MorphShoppingButton(meal: meal),
         PressableScale(
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              backgroundColor: c.oliveTint.withValues(alpha: 0.45),
-              foregroundColor: c.olive,
-              side: BorderSide(color: c.olive.withValues(alpha: 0.3)),
+              backgroundColor: c.oliveTint.withValues(alpha: 0.5),
+              foregroundColor: c.onOliveTint,
+              side: BorderSide(color: c.olive.withValues(alpha: 0.35)),
             ),
             onPressed: () => Navigator.of(context).push(
               EditorialPageRoute<void>(
@@ -694,7 +537,154 @@ class _ActionRow extends StatelessWidget {
   }
 }
 
-/// Pop-up seleksi bahan sebelum dimasukkan ke Daftar Belanja (sesuai desain Stitch).
+/// Tombol Belanja yang bermorfosis halus ke status konfirmasi Olive setelah
+/// bahan ditambahkan ke daftar belanja, lalu kembali ke wujud semula.
+class _MorphShoppingButton extends StatefulWidget {
+  const _MorphShoppingButton({required this.meal});
+
+  final Meal meal;
+
+  @override
+  State<_MorphShoppingButton> createState() => _MorphShoppingButtonState();
+}
+
+class _MorphShoppingButtonState extends State<_MorphShoppingButton> {
+  bool _confirmed = false;
+  int _lastAdded = 0;
+  Timer? _resetTimer;
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _onPressed() async {
+    HapticFeedback.lightImpact();
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final added = await AppState.instance.addIngredientsFromMeal(widget.meal);
+    if (!mounted) return;
+
+    _resetTimer?.cancel();
+    setState(() {
+      _confirmed = true;
+      _lastAdded = added;
+    });
+    _resetTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted) setState(() => _confirmed = false);
+    });
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          added == 0
+              ? 'Semua bahan sudah ada di daftar belanja.'
+              : '$added bahan ditambahkan ke daftar belanja.',
+        ),
+        action: SnackBarAction(
+          label: 'Lihat',
+          onPressed: () => navigator.push(
+            EditorialPageRoute<void>(
+              builder: (_) => const ShoppingListScreen(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.culinary;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final duration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 240);
+
+    final bgColor = _confirmed
+        ? (_lastAdded > 0 ? c.olive : c.oliveTint)
+        : c.terracotta;
+    final fgColor = _confirmed
+        ? (_lastAdded > 0 ? c.onOlive : c.onOliveTint)
+        : c.onTerracotta;
+    final labelText = _confirmed
+        ? (_lastAdded > 0 ? '+$_lastAdded Ditambahkan' : 'Sudah Lengkap')
+        : 'Belanja';
+
+    return PressableScale(
+      child: Semantics(
+        button: true,
+        label: labelText,
+        child: AnimatedContainer(
+          duration: duration,
+          curve: CulinaryMotion.segmentCurve,
+          decoration: ShapeDecoration(
+            color: bgColor,
+            shape: const StadiumBorder(),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: _onPressed,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 46),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: AnimatedSize(
+                    duration: duration,
+                    curve: CulinaryMotion.segmentCurve,
+                    child: AnimatedSwitcher(
+                      duration: duration,
+                      switchInCurve: CulinaryMotion.segmentCurve,
+                      switchOutCurve: Curves.easeIn,
+                      transitionBuilder: (child, anim) => FadeTransition(
+                        opacity: anim,
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 0.92, end: 1.0)
+                              .animate(anim),
+                          child: child,
+                        ),
+                      ),
+                      child: Row(
+                        key: ValueKey<String>(
+                          _confirmed ? 'done-$_lastAdded' : 'idle',
+                        ),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _confirmed
+                                ? Icons.check_rounded
+                                : Icons.add_shopping_cart_rounded,
+                            size: 18,
+                            color: fgColor,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            labelText,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: fgColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pop-up seleksi bahan sebelum dimasukkan ke Daftar Belanja.
 Future<void> _showAddShoppingSheet(BuildContext context, Meal meal) async {
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
@@ -715,7 +705,7 @@ Future<void> _showAddShoppingSheet(BuildContext context, Meal meal) async {
       action: SnackBarAction(
         label: 'Lihat',
         onPressed: () => navigator.push(
-          MaterialPageRoute<void>(builder: (_) => const ShoppingListScreen()),
+          EditorialPageRoute<void>(builder: (_) => const ShoppingListScreen()),
         ),
       ),
     ),
@@ -806,7 +796,7 @@ class _AddShoppingBottomSheetState extends State<_AddShoppingBottomSheet> {
             height: 4,
             decoration: BoxDecoration(
               color: c.border,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(4),
             ),
           ),
           Padding(
@@ -818,30 +808,11 @@ class _AddShoppingBottomSheetState extends State<_AddShoppingBottomSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.shopping_bag_outlined,
-                            size: 14,
-                            color: c.terracotta,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'DAFTAR BELANJA CERDAS',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: c.terracotta,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
                       Text(
                         'Tambah ke Daftar Belanja',
                         style: theme.textTheme.headlineSmall,
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         widget.meal.name,
                         maxLines: 1,
@@ -854,6 +825,7 @@ class _AddShoppingBottomSheetState extends State<_AddShoppingBottomSheet> {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Tutup pilihan bahan',
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
                 ),
@@ -863,21 +835,21 @@ class _AddShoppingBottomSheetState extends State<_AddShoppingBottomSheet> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
                 color: c.oliveTint.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.kitchen_outlined, size: 20, color: c.olive),
+                  Icon(Icons.kitchen_outlined, size: 20, color: c.onOliveTint),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Filter Dapur Saya',
+                          'Lewati bahan pokok dapur',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -885,7 +857,7 @@ class _AddShoppingBottomSheetState extends State<_AddShoppingBottomSheet> {
                           ),
                         ),
                         Text(
-                          'Abaikan garam, air, minyak & gula',
+                          'Abaikan garam, air, minyak, dan gula',
                           style: TextStyle(
                             fontSize: 11,
                             color: c.textSecondary,
@@ -912,49 +884,40 @@ class _AddShoppingBottomSheetState extends State<_AddShoppingBottomSheet> {
               itemBuilder: (context, index) {
                 final item = widget.meal.ingredients[index];
                 final checked = _selected[index];
-                return InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => setState(() => _selected[index] = !checked),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
+                return Material(
+                  color: checked ? c.surfaceLow : c.canvas,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: c.border),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: CheckboxListTile(
+                    value: checked,
+                    onChanged: (value) {
+                      setState(() => _selected[index] = value ?? !checked);
+                    },
+                    controlAffinity: ListTileControlAffinity.leading,
+                    activeColor: c.terracotta,
+                    checkColor: c.onTerracotta,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 2,
                     ),
-                    decoration: BoxDecoration(
-                      color: checked ? c.surfaceLow : c.canvas,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: c.border),
+                    title: Text(
+                      item.name,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: checked ? c.textPrimary : c.textMuted,
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          checked
-                              ? Icons.check_box_rounded
-                              : Icons.check_box_outline_blank_rounded,
-                          color: checked ? c.terracotta : c.textMuted,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            item.name,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color:
-                                  checked ? c.textPrimary : c.textMuted,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          item.measure,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ],
+                    secondary: Text(
+                      item.measure,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: c.textSecondary,
+                      ),
                     ),
                   ),
                 );
@@ -970,8 +933,19 @@ class _AddShoppingBottomSheetState extends State<_AddShoppingBottomSheet> {
                 child: FilledButton.icon(
                   onPressed: _selectedCount == 0 ? null : _submit,
                   icon: const Icon(Icons.shopping_cart_checkout_rounded),
-                  label: Text(
-                    'Masukkan ke Daftar Belanja ($_selectedCount Bahan)',
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Masukkan ke Daftar Belanja ('),
+                        RollingNumber(
+                          value: _selectedCount,
+                          text: '$_selectedCount',
+                        ),
+                        const Text(' Bahan)'),
+                      ],
+                    ),
                   ),
                 ),
               ),

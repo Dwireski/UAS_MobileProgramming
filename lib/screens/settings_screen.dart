@@ -4,6 +4,7 @@ import '../services/notification_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
+import '../widgets/motion_widgets.dart';
 import 'about_screen.dart';
 import 'shopping_list_screen.dart';
 import 'timer_screen.dart';
@@ -87,7 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _open(Widget page) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(EditorialPageRoute<void>(builder: (_) => page));
   }
 
   @override
@@ -104,15 +105,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
-              Text(
-                'APLIKASI',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: c.terracotta,
-                  letterSpacing: 0.9,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
               Text('Tampilan', style: theme.textTheme.headlineMedium),
               const SizedBox(height: 10),
               Container(
@@ -136,15 +128,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 22),
-              Text(
-                'KEBIASAAN MEMASAK',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: c.olive,
-                  letterSpacing: 0.9,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
               Text('Notifikasi', style: theme.textTheme.headlineMedium),
               const SizedBox(height: 10),
               Material(
@@ -196,7 +179,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: c.blushTint,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           formatTime(
@@ -204,7 +187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: c.terracotta,
+                            color: c.onBlushTint,
                           ),
                         ),
                       ),
@@ -231,7 +214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     Divider(height: 1, color: c.border),
                     ListTile(
-                      leading: Icon(Icons.alarm_rounded, color: c.turmeric),
+                      leading: Icon(Icons.alarm_rounded, color: c.textSecondary),
                       title: const Text(
                         'Alarm presisi',
                         style: TextStyle(fontWeight: FontWeight.w600),
@@ -285,7 +268,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ListTile(
                       leading: Icon(
                         Icons.waving_hand_outlined,
-                        color: c.turmeric,
+                        color: c.textSecondary,
                       ),
                       title: const Text(
                         'Layar Selamat Datang',

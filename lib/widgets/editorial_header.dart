@@ -12,10 +12,12 @@ class EditorialHeader extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.subtitle,
     this.onRandomTap,
+    this.extraActions = const [],
   });
 
   final String subtitle;
   final VoidCallback? onRandomTap;
+  final List<Widget> extraActions;
 
   @override
   Size get preferredSize => const Size.fromHeight(68);
@@ -23,9 +25,10 @@ class EditorialHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.culinary;
+    final canPop = Navigator.of(context).canPop();
     return AppBar(
       toolbarHeight: 68,
-      titleSpacing: 20,
+      titleSpacing: canPop ? 0 : 20,
       backgroundColor: c.canvas,
       surfaceTintColor: Colors.transparent,
       title: Row(
@@ -91,6 +94,7 @@ class EditorialHeader extends StatelessWidget implements PreferredSizeWidget {
             icon: Icon(Icons.casino_outlined, color: c.terracotta),
             onPressed: onRandomTap,
           ),
+        ...extraActions,
         const SizedBox(width: 6),
       ],
     );

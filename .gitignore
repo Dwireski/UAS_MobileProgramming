@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Catatan audit dan panduan desain internal
+anti-slop/
+DESIGN.md
